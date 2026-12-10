@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>АКАС-6 AVR — схема подключения (плата 6.3)</title>
+<style>
+  :root { --ink:#16222e; --paper:#ffffff; --grid:#dce6ef; --accent:#0b6ea8; --muted:#5a6b7a; }
+  body.dark { --ink:#cfe6ff; --paper:#0b1220; --grid:#182a3d; --accent:#00d4ff; --muted:#7fa3c0; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:22px; background:var(--paper); color:var(--ink);
+         font-family:"Segoe UI",Roboto,Arial,sans-serif; }
+  h1 { font-size:19px; margin:0; }
+  .sub { color:var(--muted); font-size:12.5px; margin:6px 0 14px; }
+  .bar { display:flex; gap:10px; align-items:center; margin-bottom:6px; flex-wrap:wrap; }
+  button { font:inherit; font-size:12px; padding:6px 12px; border-radius:6px; cursor:pointer;
+            border:1px solid var(--accent); background:transparent; color:var(--accent); }
+  button:hover { background:var(--accent); color:#fff; }
+  svg { width:100%; height:auto; max-width:1500px; display:block; margin:14px 0 20px;
+         border:1px solid var(--grid); border-radius:8px; }
+  .bg { fill:var(--paper); }
+  .grid { stroke:var(--grid); stroke-width:.6; fill:none; }
+  .blk { stroke:var(--ink); stroke-width:1.3; }
+  .wire { fill:none; stroke:var(--accent); stroke-width:1.7; stroke-linejoin:round; }
+  .pin { stroke:var(--ink); stroke-width:1.3; }
+  .pwr { stroke:var(--ink); stroke-width:1.3; fill:none; }
+  .node { fill:var(--accent); }
+  .ttl { font:600 13.5px "Segoe UI",Arial,sans-serif; fill:var(--ink); }
+  .lbl { font:12px "Segoe UI",Arial,sans-serif; fill:var(--ink); }
+  .pinlbl { font:10.5px Consolas,monospace; fill:var(--muted); }
+  .netlbl { font:10px Consolas,monospace; fill:var(--accent); }
+  .note { font:9.5px "Segoe UI",Arial,sans-serif; fill:var(--muted); }
+  .pnet { font:9.5px "Segoe UI",Arial,sans-serif; fill:var(--muted); }
+  .lbg { fill:var(--paper); }
+  table { border-collapse:collapse; font-size:13px; max-width:980px; }
+  th,td { text-align:left; padding:6px 12px; border-bottom:1px solid var(--grid); vertical-align:top; }
+  th { color:var(--muted); font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; }
+  .warn { margin-top:16px; padding:12px 14px; border-left:3px solid var(--accent);
+           max-width:980px; font-size:12.5px; color:var(--muted); line-height:1.55; }
+  @media print { body { padding:0; } button { display:none; } svg { border:none; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>АКАС-6 AVR — схема подключения</h1>
+  <button onclick="document.body.classList.toggle('dark')">Тёмная / светлая</button>
+  <button onclick="window.print()">Печать / PDF</button>
+</div>
+<div class="sub">Плата времён FlProg 6.3 · прошивка pr2_clean v1.3 (<code>BOARD_63 1</code>) ·
+датчики A4 (AZ) / A5 (EL), джойстик A0/A1, дисплей D2/D3, реле D9–D12<br>
+Авторы: А. Н. Кошевой (UB6A) — конструкция и испытания · А. М. Скляров (UD6ANF) — программное обеспечение<br>
+Лицензия PolyForm Noncommercial 1.0.0 · коммерческое использование запрещено</div>
+
+<svg viewBox="0 0 1500 1020" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="1500" height="1020" class="bg"/>
+<rect x="620" y="300" width="280" height="400" rx="6" class="blk" fill="#eaf2fb"/>
+<text x="760.0" y="468.0" class="ttl" text-anchor="middle">Arduino Nano</text>
+<text x="760.0" y="485.0" class="ttl" text-anchor="middle">(ATmega328P)</text>
+<rect x="120" y="140" width="250" height="130" rx="6" class="blk" fill="#f1f8ec"/>
+<text x="245.0" y="164.0" class="ttl" text-anchor="middle">TM1637, 6 разрядов</text>
+<rect x="120" y="300" width="190" height="52" rx="6" class="blk" fill="#fff8e9"/>
+<text x="215.0" y="324.0" class="ttl" text-anchor="middle">кнопка SET</text>
+<rect x="120" y="376" width="190" height="52" rx="6" class="blk" fill="#fff8e9"/>
+<text x="215.0" y="400.0" class="ttl" text-anchor="middle">кнопка EL−</text>
+<rect x="120" y="452" width="190" height="52" rx="6" class="blk" fill="#fff8e9"/>
+<text x="215.0" y="476.0" class="ttl" text-anchor="middle">кнопка EL+</text>
+<rect x="120" y="528" width="190" height="52" rx="6" class="blk" fill="#fff8e9"/>
+<text x="215.0" y="552.0" class="ttl" text-anchor="middle">кнопка AZ−</text>
+<rect x="120" y="604" width="190" height="52" rx="6" class="blk" fill="#fff8e9"/>
+<text x="215.0" y="628.0" class="ttl" text-anchor="middle">кнопка AZ+</text>
+<rect x="1120" y="300" width="190" height="52" rx="6" class="blk" fill="#fff8e9"/>
+<text x="1215.0" y="324.0" class="ttl" text-anchor="middle">кнопка DIM</text>
+<rect x="1120" y="380" width="240" height="150" rx="6" class="blk" fill="#f6f0fd"/>
+<text x="1240.0" y="404.0" class="ttl" text-anchor="middle">Джойстик (модуль)</text>
+<rect x="1120" y="560" width="240" height="110" rx="6" class="blk" fill="#eaf2fb"/>
+<text x="1240.0" y="584.0" class="ttl" text-anchor="middle">Потенциометр AZ  0…359°</text>
+<rect x="1120" y="700" width="240" height="110" rx="6" class="blk" fill="#eaf2fb"/>
+<text x="1240.0" y="724.0" class="ttl" text-anchor="middle">Потенциометр EL  0…45°</text>
+<rect x="560" y="800" width="420" height="140" rx="6" class="blk" fill="#fdeeee"/>
+<text x="770.0" y="856.0" class="ttl" text-anchor="middle">Модуль реле 4 канала (активный LOW)</text>
+<text x="770.0" y="931.0" class="note" text-anchor="middle">катушки — от отдельного 5 В</text>
+<rect x="120" y="800" width="210" height="120" rx="6" class="blk" fill="#f1f1f1"/>
+<text x="225.0" y="824.0" class="ttl" text-anchor="middle">Блок 12 В</text>
+<text x="225.0" y="841.0" class="ttl" text-anchor="middle">(приводы)</text>
+<rect x="1100" y="800" width="260" height="140" rx="6" class="blk" fill="#f7f7f7"/>
+<text x="1230.0" y="824.0" class="ttl" text-anchor="middle">Силовая часть оси</text>
+<text x="1230.0" y="841.0" class="ttl" text-anchor="middle">(вторая — так же)</text>
+<text x="1230.0" y="931.0" class="note" text-anchor="middle">COM→+12 В, NO→мотор, NC→GND</text>
+<line x1="620" y1="344.44444444444446" x2="604" y2="344.44444444444446" class="pin"/>
+<circle cx="604" cy="344.44444444444446" r="2.6" class="node"/>
+<text x="626.0" y="348.4" class="pinlbl" text-anchor="start">D2</text>
+<line x1="620" y1="388.8888888888889" x2="604" y2="388.8888888888889" class="pin"/>
+<circle cx="604" cy="388.8888888888889" r="2.6" class="node"/>
+<text x="626.0" y="392.9" class="pinlbl" text-anchor="start">D3</text>
+<line x1="620" y1="433.33333333333337" x2="604" y2="433.33333333333337" class="pin"/>
+<circle cx="604" cy="433.33333333333337" r="2.6" class="node"/>
+<text x="626.0" y="437.3" class="pinlbl" text-anchor="start">D4</text>
+<line x1="620" y1="477.77777777777777" x2="604" y2="477.77777777777777" class="pin"/>
+<circle cx="604" cy="477.77777777777777" r="2.6" class="node"/>
+<text x="626.0" y="481.8" class="pinlbl" text-anchor="start">D5</text>
+<line x1="620" y1="522.2222222222222" x2="604" y2="522.2222222222222" class="pin"/>
+<circle cx="604" cy="522.2222222222222" r="2.6" class="node"/>
+<text x="626.0" y="526.2" class="pinlbl" text-anchor="start">D6</text>
+<line x1="620" y1="566.6666666666667" x2="604" y2="566.6666666666667" class="pin"/>
+<circle cx="604" cy="566.6666666666667" r="2.6" class="node"/>
+<text x="626.0" y="570.7" class="pinlbl" text-anchor="start">D7</text>
+<line x1="620" y1="611.1111111111111" x2="604" y2="611.1111111111111" class="pin"/>
+<circle cx="604" cy="611.1111111111111" r="2.6" class="node"/>
+<text x="626.0" y="615.1" class="pinlbl" text-anchor="start">D8</text>
+<line x1="620" y1="655.5555555555555" x2="604" y2="655.5555555555555" class="pin"/>
+<circle cx="604" cy="655.5555555555555" r="2.6" class="node"/>
+<text x="626.0" y="659.6" class="pinlbl" text-anchor="start">D13</text>
+<line x1="900" y1="366.6666666666667" x2="916" y2="366.6666666666667" class="pin"/>
+<circle cx="916" cy="366.6666666666667" r="2.6" class="node"/>
+<text x="894.0" y="370.7" class="pinlbl" text-anchor="end">A0</text>
+<line x1="900" y1="433.33333333333337" x2="916" y2="433.33333333333337" class="pin"/>
+<circle cx="916" cy="433.33333333333337" r="2.6" class="node"/>
+<text x="894.0" y="437.3" class="pinlbl" text-anchor="end">A1</text>
+<line x1="900" y1="500.0" x2="916" y2="500.0" class="pin"/>
+<circle cx="916" cy="500.0" r="2.6" class="node"/>
+<text x="894.0" y="504.0" class="pinlbl" text-anchor="end">A2</text>
+<line x1="900" y1="566.6666666666667" x2="916" y2="566.6666666666667" class="pin"/>
+<circle cx="916" cy="566.6666666666667" r="2.6" class="node"/>
+<text x="894.0" y="570.7" class="pinlbl" text-anchor="end">A4</text>
+<line x1="900" y1="633.3333333333333" x2="916" y2="633.3333333333333" class="pin"/>
+<circle cx="916" cy="633.3333333333333" r="2.6" class="node"/>
+<text x="894.0" y="637.3" class="pinlbl" text-anchor="end">A5</text>
+<line x1="713.3333333333334" y1="300" x2="713.3333333333334" y2="284" class="pin"/>
+<circle cx="713.3333333333334" cy="284" r="2.6" class="node"/>
+<text x="713.3" y="315.0" class="pinlbl" text-anchor="middle">5V</text>
+<line x1="806.6666666666666" y1="300" x2="806.6666666666666" y2="284" class="pin"/>
+<circle cx="806.6666666666666" cy="284" r="2.6" class="node"/>
+<text x="806.7" y="315.0" class="pinlbl" text-anchor="middle">GND</text>
+<line x1="676.0" y1="700" x2="676.0" y2="716" class="pin"/>
+<circle cx="676.0" cy="716" r="2.6" class="node"/>
+<text x="676.0" y="693.0" class="pinlbl" text-anchor="middle">D9</text>
+<line x1="732.0" y1="700" x2="732.0" y2="716" class="pin"/>
+<circle cx="732.0" cy="716" r="2.6" class="node"/>
+<text x="732.0" y="693.0" class="pinlbl" text-anchor="middle">D10</text>
+<line x1="788.0" y1="700" x2="788.0" y2="716" class="pin"/>
+<circle cx="788.0" cy="716" r="2.6" class="node"/>
+<text x="788.0" y="693.0" class="pinlbl" text-anchor="middle">D11</text>
+<line x1="844.0" y1="700" x2="844.0" y2="716" class="pin"/>
+<circle cx="844.0" cy="716" r="2.6" class="node"/>
+<text x="844.0" y="693.0" class="pinlbl" text-anchor="middle">D12</text>
+<line x1="370" y1="166.0" x2="386" y2="166.0" class="pin"/>
+<circle cx="386" cy="166.0" r="2.6" class="node"/>
+<text x="364.0" y="170.0" class="pinlbl" text-anchor="end">VCC</text>
+<line x1="370" y1="192.0" x2="386" y2="192.0" class="pin"/>
+<circle cx="386" cy="192.0" r="2.6" class="node"/>
+<text x="364.0" y="196.0" class="pinlbl" text-anchor="end">GND</text>
+<line x1="370" y1="218.0" x2="386" y2="218.0" class="pin"/>
+<circle cx="386" cy="218.0" r="2.6" class="node"/>
+<text x="364.0" y="222.0" class="pinlbl" text-anchor="end">DIO</text>
+<line x1="370" y1="244.0" x2="386" y2="244.0" class="pin"/>
+<circle cx="386" cy="244.0" r="2.6" class="node"/>
+<text x="364.0" y="248.0" class="pinlbl" text-anchor="end">CLK</text>
+<line x1="120" y1="326.0" x2="104" y2="326.0" class="pin"/>
+<circle cx="104" cy="326.0" r="2.6" class="node"/>
+<text x="126.0" y="330.0" class="pinlbl" text-anchor="start">GND</text>
+<line x1="310" y1="326.0" x2="326" y2="326.0" class="pin"/>
+<circle cx="326" cy="326.0" r="2.6" class="node"/>
+<text x="304.0" y="330.0" class="pinlbl" text-anchor="end">SIG</text>
+<line x1="120" y1="402.0" x2="104" y2="402.0" class="pin"/>
+<circle cx="104" cy="402.0" r="2.6" class="node"/>
+<text x="126.0" y="406.0" class="pinlbl" text-anchor="start">GND</text>
+<line x1="310" y1="402.0" x2="326" y2="402.0" class="pin"/>
+<circle cx="326" cy="402.0" r="2.6" class="node"/>
+<text x="304.0" y="406.0" class="pinlbl" text-anchor="end">SIG</text>
+<line x1="120" y1="478.0" x2="104" y2="478.0" class="pin"/>
+<circle cx="104" cy="478.0" r="2.6" class="node"/>
+<text x="126.0" y="482.0" class="pinlbl" text-anchor="start">GND</text>
+<line x1="310" y1="478.0" x2="326" y2="478.0" class="pin"/>
+<circle cx="326" cy="478.0" r="2.6" class="node"/>
+<text x="304.0" y="482.0" class="pinlbl" text-anchor="end">SIG</text>
+<line x1="120" y1="554.0" x2="104" y2="554.0" class="pin"/>
+<circle cx="104" cy="554.0" r="2.6" class="node"/>
+<text x="126.0" y="558.0" class="pinlbl" text-anchor="start">GND</text>
+<line x1="310" y1="554.0" x2="326" y2="554.0" class="pin"/>
+<circle cx="326" cy="554.0" r="2.6" class="node"/>
+<text x="304.0" y="558.0" class="pinlbl" text-anchor="end">SIG</text>
+<line x1="120" y1="630.0" x2="104" y2="630.0" class="pin"/>
+<circle cx="104" cy="630.0" r="2.6" class="node"/>
+<text x="126.0" y="634.0" class="pinlbl" text-anchor="start">GND</text>
+<line x1="310" y1="630.0" x2="326" y2="630.0" class="pin"/>
+<circle cx="326" cy="630.0" r="2.6" class="node"/>
+<text x="304.0" y="634.0" class="pinlbl" text-anchor="end">SIG</text>
+<line x1="1120" y1="326.0" x2="1104" y2="326.0" class="pin"/>
+<circle cx="1104" cy="326.0" r="2.6" class="node"/>
+<text x="1126.0" y="330.0" class="pinlbl" text-anchor="start">SIG</text>
+<line x1="1310" y1="326.0" x2="1326" y2="326.0" class="pin"/>
+<circle cx="1326" cy="326.0" r="2.6" class="node"/>
+<text x="1304.0" y="330.0" class="pinlbl" text-anchor="end">GND</text>
+<line x1="1360" y1="410.0" x2="1376" y2="410.0" class="pin"/>
+<circle cx="1376" cy="410.0" r="2.6" class="node"/>
+<text x="1354.0" y="414.0" class="pinlbl" text-anchor="end">VCC</text>
+<line x1="1360" y1="440.0" x2="1376" y2="440.0" class="pin"/>
+<circle cx="1376" cy="440.0" r="2.6" class="node"/>
+<text x="1354.0" y="444.0" class="pinlbl" text-anchor="end">GND</text>
+<line x1="1360" y1="470.0" x2="1376" y2="470.0" class="pin"/>
+<circle cx="1376" cy="470.0" r="2.6" class="node"/>
+<text x="1354.0" y="474.0" class="pinlbl" text-anchor="end">VRx</text>
+<line x1="1360" y1="500.0" x2="1376" y2="500.0" class="pin"/>
+<circle cx="1376" cy="500.0" r="2.6" class="node"/>
+<text x="1354.0" y="504.0" class="pinlbl" text-anchor="end">VRy</text>
+<line x1="1120" y1="615.0" x2="1104" y2="615.0" class="pin"/>
+<circle cx="1104" cy="615.0" r="2.6" class="node"/>
+<text x="1126.0" y="619.0" class="pinlbl" text-anchor="start">WIPER</text>
+<line x1="1360" y1="596.6666666666666" x2="1376" y2="596.6666666666666" class="pin"/>
+<circle cx="1376" cy="596.6666666666666" r="2.6" class="node"/>
+<text x="1354.0" y="600.7" class="pinlbl" text-anchor="end">VCC</text>
+<line x1="1360" y1="633.3333333333334" x2="1376" y2="633.3333333333334" class="pin"/>
+<circle cx="1376" cy="633.3333333333334" r="2.6" class="node"/>
+<text x="1354.0" y="637.3" class="pinlbl" text-anchor="end">GND</text>
+<line x1="1120" y1="755.0" x2="1104" y2="755.0" class="pin"/>
+<circle cx="1104" cy="755.0" r="2.6" class="node"/>
+<text x="1126.0" y="759.0" class="pinlbl" text-anchor="start">WIPER</text>
+<line x1="1360" y1="736.6666666666666" x2="1376" y2="736.6666666666666" class="pin"/>
+<circle cx="1376" cy="736.6666666666666" r="2.6" class="node"/>
+<text x="1354.0" y="740.7" class="pinlbl" text-anchor="end">VCC</text>
+<line x1="1360" y1="773.3333333333334" x2="1376" y2="773.3333333333334" class="pin"/>
+<circle cx="1376" cy="773.3333333333334" r="2.6" class="node"/>
+<text x="1354.0" y="777.3" class="pinlbl" text-anchor="end">GND</text>
+<line x1="620.0" y1="800" x2="620.0" y2="784" class="pin"/>
+<circle cx="620.0" cy="784" r="2.6" class="node"/>
+<text x="620.0" y="815.0" class="pinlbl" text-anchor="middle">IN1</text>
+<line x1="680.0" y1="800" x2="680.0" y2="784" class="pin"/>
+<circle cx="680.0" cy="784" r="2.6" class="node"/>
+<text x="680.0" y="815.0" class="pinlbl" text-anchor="middle">IN2</text>
+<line x1="740.0" y1="800" x2="740.0" y2="784" class="pin"/>
+<circle cx="740.0" cy="784" r="2.6" class="node"/>
+<text x="740.0" y="815.0" class="pinlbl" text-anchor="middle">IN3</text>
+<line x1="800.0" y1="800" x2="800.0" y2="784" class="pin"/>
+<circle cx="800.0" cy="784" r="2.6" class="node"/>
+<text x="800.0" y="815.0" class="pinlbl" text-anchor="middle">IN4</text>
+<line x1="860.0" y1="800" x2="860.0" y2="784" class="pin"/>
+<circle cx="860.0" cy="784" r="2.6" class="node"/>
+<text x="860.0" y="815.0" class="pinlbl" text-anchor="middle">VCC</text>
+<line x1="920.0" y1="800" x2="920.0" y2="784" class="pin"/>
+<circle cx="920.0" cy="784" r="2.6" class="node"/>
+<text x="920.0" y="815.0" class="pinlbl" text-anchor="middle">GND</text>
+<line x1="330" y1="840.0" x2="346" y2="840.0" class="pin"/>
+<circle cx="346" cy="840.0" r="2.6" class="node"/>
+<text x="324.0" y="844.0" class="pinlbl" text-anchor="end">+12</text>
+<line x1="330" y1="880.0" x2="346" y2="880.0" class="pin"/>
+<circle cx="346" cy="880.0" r="2.6" class="node"/>
+<text x="324.0" y="884.0" class="pinlbl" text-anchor="end">GND</text>
+<line x1="1100" y1="846.6666666666666" x2="1084" y2="846.6666666666666" class="pin"/>
+<circle cx="1084" cy="846.6666666666666" r="2.6" class="node"/>
+<text x="1106.0" y="850.7" class="pinlbl" text-anchor="start">+12</text>
+<line x1="1100" y1="893.3333333333334" x2="1084" y2="893.3333333333334" class="pin"/>
+<circle cx="1084" cy="893.3333333333334" r="2.6" class="node"/>
+<text x="1106.0" y="897.3" class="pinlbl" text-anchor="start">GND</text>
+<polyline points="604.0,344.4 520.0,344.4 520.0,218.0 386.0,218.0" class="wire"/>
+<circle cx="604" cy="344.44444444444446" r="2.6" class="node"/>
+<circle cx="386" cy="218.0" r="2.6" class="node"/>
+<rect x="496" y="209.0" width="48" height="14" class="lbg"/>
+<text x="520.0" y="221.0" class="netlbl" text-anchor="middle">DIO</text>
+<polyline points="604.0,388.9 470.0,388.9 470.0,244.0 386.0,244.0" class="wire"/>
+<circle cx="604" cy="388.8888888888889" r="2.6" class="node"/>
+<circle cx="386" cy="244.0" r="2.6" class="node"/>
+<rect x="446" y="235.0" width="48" height="14" class="lbg"/>
+<text x="470.0" y="247.0" class="netlbl" text-anchor="middle">CLK</text>
+<polyline points="604.0,433.3 470.0,433.3 470.0,326.0 326.0,326.0" class="wire"/>
+<circle cx="604" cy="433.33333333333337" r="2.6" class="node"/>
+<circle cx="326" cy="326.0" r="2.6" class="node"/>
+<polyline points="604.0,477.8 470.0,477.8 470.0,402.0 326.0,402.0" class="wire"/>
+<circle cx="604" cy="477.77777777777777" r="2.6" class="node"/>
+<circle cx="326" cy="402.0" r="2.6" class="node"/>
+<polyline points="604.0,522.2 470.0,522.2 470.0,478.0 326.0,478.0" class="wire"/>
+<circle cx="604" cy="522.2222222222222" r="2.6" class="node"/>
+<circle cx="326" cy="478.0" r="2.6" class="node"/>
+<polyline points="604.0,566.7 470.0,566.7 470.0,554.0 326.0,554.0" class="wire"/>
+<circle cx="604" cy="566.6666666666667" r="2.6" class="node"/>
+<circle cx="326" cy="554.0" r="2.6" class="node"/>
+<polyline points="604.0,611.1 470.0,611.1 470.0,630.0 326.0,630.0" class="wire"/>
+<circle cx="604" cy="611.1111111111111" r="2.6" class="node"/>
+<circle cx="326" cy="630.0" r="2.6" class="node"/>
+<polyline points="916.0,500.0 955.0,500.0 955.0,326.0 1104.0,326.0" class="wire"/>
+<circle cx="916" cy="500.0" r="2.6" class="node"/>
+<circle cx="1104" cy="326.0" r="2.6" class="node"/>
+<polyline points="916.0,366.7 990.0,366.7 990.0,470.0 1376.0,470.0" class="wire"/>
+<circle cx="916" cy="366.6666666666667" r="2.6" class="node"/>
+<circle cx="1376" cy="470.0" r="2.6" class="node"/>
+<rect x="966" y="461.0" width="48" height="14" class="lbg"/>
+<text x="990.0" y="473.0" class="netlbl" text-anchor="middle">VRx</text>
+<polyline points="916.0,433.3 1030.0,433.3 1030.0,500.0 1376.0,500.0" class="wire"/>
+<circle cx="916" cy="433.33333333333337" r="2.6" class="node"/>
+<circle cx="1376" cy="500.0" r="2.6" class="node"/>
+<rect x="1006" y="491.0" width="48" height="14" class="lbg"/>
+<text x="1030.0" y="503.0" class="netlbl" text-anchor="middle">VRy</text>
+<polyline points="916.0,566.7 1050.0,566.7 1050.0,615.0 1104.0,615.0" class="wire"/>
+<circle cx="916" cy="566.6666666666667" r="2.6" class="node"/>
+<circle cx="1104" cy="615.0" r="2.6" class="node"/>
+<rect x="1026" y="606.0" width="48" height="14" class="lbg"/>
+<text x="1050.0" y="618.0" class="netlbl" text-anchor="middle">AZ</text>
+<polyline points="916.0,633.3 1075.0,633.3 1075.0,755.0 1104.0,755.0" class="wire"/>
+<circle cx="916" cy="633.3333333333333" r="2.6" class="node"/>
+<circle cx="1104" cy="755.0" r="2.6" class="node"/>
+<rect x="1051" y="746.0" width="48" height="14" class="lbg"/>
+<text x="1075.0" y="758.0" class="netlbl" text-anchor="middle">EL</text>
+<polyline points="676.0,716.0 676.0,760.0 620.0,760.0 620.0,784.0" class="wire"/>
+<circle cx="676.0" cy="716" r="2.6" class="node"/>
+<circle cx="620.0" cy="784" r="2.6" class="node"/>
+<polyline points="732.0,716.0 732.0,772.0 680.0,772.0 680.0,784.0" class="wire"/>
+<circle cx="732.0" cy="716" r="2.6" class="node"/>
+<circle cx="680.0" cy="784" r="2.6" class="node"/>
+<polyline points="788.0,716.0 788.0,784.0 740.0,784.0 740.0,784.0" class="wire"/>
+<circle cx="788.0" cy="716" r="2.6" class="node"/>
+<circle cx="740.0" cy="784" r="2.6" class="node"/>
+<polyline points="844.0,716.0 844.0,796.0 800.0,796.0 800.0,784.0" class="wire"/>
+<circle cx="844.0" cy="716" r="2.6" class="node"/>
+<circle cx="800.0" cy="784" r="2.6" class="node"/>
+<polyline points="346.0,840.0 376.0,840.0 376.0,972.0 1066.0,972.0 1066.0,846.7 1084.0,846.7" class="wire"/>
+<circle cx="346" cy="840.0" r="2.6" class="node"/>
+<circle cx="1084" cy="846.6666666666666" r="2.6" class="node"/>
+<rect x="352" y="831.0" width="48" height="14" class="lbg"/>
+<text x="376.0" y="843.0" class="netlbl" text-anchor="middle">+12 В</text>
+<polyline points="346.0,880.0 396.0,880.0 396.0,992.0 1048.0,992.0 1048.0,893.3 1084.0,893.3" class="wire"/>
+<circle cx="346" cy="880.0" r="2.6" class="node"/>
+<circle cx="1084" cy="893.3333333333334" r="2.6" class="node"/>
+<rect x="372" y="871.0" width="48" height="14" class="lbg"/>
+<text x="396.0" y="883.0" class="netlbl" text-anchor="middle">GND</text>
+<line x1="713.3333333333334" y1="300" x2="713.3333333333334" y2="296" class="pin"/>
+<path d="M707.3333333333334,296 L719.3333333333334,296 L713.3333333333334,285 Z" class="pwr"/>
+<text x="713.3" y="281.0" class="pnet" text-anchor="middle">+5 В</text>
+<line x1="806.6666666666666" y1="300" x2="806.6666666666666" y2="303" class="pin"/>
+<line x1="800.1666666666666" y1="303" x2="813.1666666666666" y2="303" class="pwr"/>
+<line x1="802.1666666666666" y1="307" x2="811.1666666666666" y2="307" class="pwr"/>
+<line x1="804.1666666666666" y1="311" x2="809.1666666666666" y2="311" class="pwr"/>
+<line x1="370" y1="166.0" x2="370" y2="162.0" class="pin"/>
+<path d="M364,162.0 L376,162.0 L370,151.0 Z" class="pwr"/>
+<text x="370.0" y="147.0" class="pnet" text-anchor="middle">+5 В</text>
+<line x1="370" y1="192.0" x2="370" y2="195.0" class="pin"/>
+<line x1="363.5" y1="195.0" x2="376.5" y2="195.0" class="pwr"/>
+<line x1="365.5" y1="199.0" x2="374.5" y2="199.0" class="pwr"/>
+<line x1="367.5" y1="203.0" x2="372.5" y2="203.0" class="pwr"/>
+<line x1="1360" y1="410.0" x2="1360" y2="406.0" class="pin"/>
+<path d="M1354,406.0 L1366,406.0 L1360,395.0 Z" class="pwr"/>
+<text x="1360.0" y="391.0" class="pnet" text-anchor="middle">+5 В</text>
+<line x1="1360" y1="440.0" x2="1360" y2="443.0" class="pin"/>
+<line x1="1353.5" y1="443.0" x2="1366.5" y2="443.0" class="pwr"/>
+<line x1="1355.5" y1="447.0" x2="1364.5" y2="447.0" class="pwr"/>
+<line x1="1357.5" y1="451.0" x2="1362.5" y2="451.0" class="pwr"/>
+<line x1="1360" y1="596.6666666666666" x2="1360" y2="592.6666666666666" class="pin"/>
+<path d="M1354,592.6666666666666 L1366,592.6666666666666 L1360,581.6666666666666 Z" class="pwr"/>
+<text x="1360.0" y="577.7" class="pnet" text-anchor="middle">+5 В</text>
+<line x1="1360" y1="633.3333333333334" x2="1360" y2="636.3333333333334" class="pin"/>
+<line x1="1353.5" y1="636.3333333333334" x2="1366.5" y2="636.3333333333334" class="pwr"/>
+<line x1="1355.5" y1="640.3333333333334" x2="1364.5" y2="640.3333333333334" class="pwr"/>
+<line x1="1357.5" y1="644.3333333333334" x2="1362.5" y2="644.3333333333334" class="pwr"/>
+<line x1="1360" y1="736.6666666666666" x2="1360" y2="732.6666666666666" class="pin"/>
+<path d="M1354,732.6666666666666 L1366,732.6666666666666 L1360,721.6666666666666 Z" class="pwr"/>
+<text x="1360.0" y="717.7" class="pnet" text-anchor="middle">+5 В</text>
+<line x1="1360" y1="773.3333333333334" x2="1360" y2="776.3333333333334" class="pin"/>
+<line x1="1353.5" y1="776.3333333333334" x2="1366.5" y2="776.3333333333334" class="pwr"/>
+<line x1="1355.5" y1="780.3333333333334" x2="1364.5" y2="780.3333333333334" class="pwr"/>
+<line x1="1357.5" y1="784.3333333333334" x2="1362.5" y2="784.3333333333334" class="pwr"/>
+<line x1="860.0" y1="800" x2="860.0" y2="796" class="pin"/>
+<path d="M854.0,796 L866.0,796 L860.0,785 Z" class="pwr"/>
+<text x="860.0" y="781.0" class="pnet" text-anchor="middle">+5 В</text>
+<line x1="920.0" y1="800" x2="920.0" y2="803" class="pin"/>
+<line x1="913.5" y1="803" x2="926.5" y2="803" class="pwr"/>
+<line x1="915.5" y1="807" x2="924.5" y2="807" class="pwr"/>
+<line x1="917.5" y1="811" x2="922.5" y2="811" class="pwr"/>
+<line x1="120" y1="326.0" x2="120" y2="329.0" class="pin"/>
+<line x1="113.5" y1="329.0" x2="126.5" y2="329.0" class="pwr"/>
+<line x1="115.5" y1="333.0" x2="124.5" y2="333.0" class="pwr"/>
+<line x1="117.5" y1="337.0" x2="122.5" y2="337.0" class="pwr"/>
+<line x1="120" y1="402.0" x2="120" y2="405.0" class="pin"/>
+<line x1="113.5" y1="405.0" x2="126.5" y2="405.0" class="pwr"/>
+<line x1="115.5" y1="409.0" x2="124.5" y2="409.0" class="pwr"/>
+<line x1="117.5" y1="413.0" x2="122.5" y2="413.0" class="pwr"/>
+<line x1="120" y1="478.0" x2="120" y2="481.0" class="pin"/>
+<line x1="113.5" y1="481.0" x2="126.5" y2="481.0" class="pwr"/>
+<line x1="115.5" y1="485.0" x2="124.5" y2="485.0" class="pwr"/>
+<line x1="117.5" y1="489.0" x2="122.5" y2="489.0" class="pwr"/>
+<line x1="120" y1="554.0" x2="120" y2="557.0" class="pin"/>
+<line x1="113.5" y1="557.0" x2="126.5" y2="557.0" class="pwr"/>
+<line x1="115.5" y1="561.0" x2="124.5" y2="561.0" class="pwr"/>
+<line x1="117.5" y1="565.0" x2="122.5" y2="565.0" class="pwr"/>
+<line x1="120" y1="630.0" x2="120" y2="633.0" class="pin"/>
+<line x1="113.5" y1="633.0" x2="126.5" y2="633.0" class="pwr"/>
+<line x1="115.5" y1="637.0" x2="124.5" y2="637.0" class="pwr"/>
+<line x1="117.5" y1="641.0" x2="122.5" y2="641.0" class="pwr"/>
+<line x1="1310" y1="326.0" x2="1310" y2="329.0" class="pin"/>
+<line x1="1303.5" y1="329.0" x2="1316.5" y2="329.0" class="pwr"/>
+<line x1="1305.5" y1="333.0" x2="1314.5" y2="333.0" class="pwr"/>
+<line x1="1307.5" y1="337.0" x2="1312.5" y2="337.0" class="pwr"/>
+<rect x="1040" y="50" width="420" height="118" rx="6" class="blk" fill="#ffffff"/>
+<text x="1060.0" y="72.0" class="ttl" text-anchor="start">Обозначения</text>
+<line x1="1060" y1="90" x2="1086" y2="90" class="wire"/>
+<text x="1094.0" y="94.0" class="lbl" text-anchor="start">провод (сигнал)</text>
+<line x1="1060" y1="116" x2="1086" y2="116" class="pwr"/>
+<text x="1094.0" y="120.0" class="lbl" text-anchor="start">земля (GND)</text>
+<path d="M1067,144 L1079,144 L1073,134 Z" class="pwr"/>
+<text x="1094.0" y="148.0" class="lbl" text-anchor="start">+5 В</text>
+<text x="1060.0" y="164.0" class="note" text-anchor="start">Рамка реле — модуль с оптронами, питание катушек отдельное.</text>
+</svg>
+
+<table>
+<tr><th>Цепь</th><th>Куда</th></tr>
+<tr><td>TM1637: VCC / GND</td><td>+5 В / GND (отдельная земля к Nano)</td></tr><tr><td>TM1637: DIO / CLK</td><td>D2 / D3</td></tr><tr><td>Кнопки SET, EL−, EL+, AZ−, AZ+</td><td>D4, D5, D6, D7, D8 → второй вывод на GND</td></tr><tr><td>Кнопка DIM</td><td>A2 → второй вывод на GND</td></tr><tr><td>Джойстик: VRx / VRy</td><td>A0 / A1</td></tr><tr><td>Джойстик: VCC / GND</td><td>+5 В / GND</td></tr><tr><td>Потенциометр AZ (0…359°)</td><td>средний → A4, крайние → +5 В и GND</td></tr><tr><td>Потенциометр EL (0…45°)</td><td>средний → A5, крайние → +5 В и GND</td></tr><tr><td>Реле IN1 / IN2 / IN3 / IN4</td><td>D9 (EL↓) / D10 (EL↑) / D11 (AZ CCW) / D12 (AZ CW)</td></tr><tr><td>Реле VCC / GND</td><td>отдельные 5 В и GND (не от Nano)</td></tr><tr><td>Светодиод «эхо USB»</td><td>D13 — светодиод на плате Nano, внешний не нужен</td></tr><tr><td>Силовая часть</td><td>COM → +12 В, NO → мотор, NC → GND; земля 12 В общая с Nano</td></tr>
+</table>
+
+<div class="warn">
+<b>Перед первым включением:</b> приводы отключены, калибровка выполнена, при первом пуске — рука на выключателе питания.
+Реле активны низким уровнем: если при подаче питания щёлкают оба реле одной оси — модуль активный высокий,
+в прошивке поставить <code>RELAY_ACTIVE_LOW 0</code>.
+Питание катушек реле — от отдельного 5 В: четыре катушки по ~70 мА выходят за возможности USB-порта.
+Общая земля логики и 12 В приводов обязательна; на обмотки двигателей желательны RC-снабберы или варисторы.
+</div>
+</body>
+</html>

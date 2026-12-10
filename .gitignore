@@ -1,0 +1,45 @@
+# Артефакты сборки PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# Временные файлы сборки документации
+build/
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.env
+.env.local
+
+# React Native / Android / iOS
+android/android/.gradle/
+android/android/app/build/
+android/android/build/
+android/android/local.properties
+android/build/
+android/ios/Pods/
+android/ios/build/
+*.keystore
+*.jks
+!android/android/app/debug.keystore
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Крупные бинарники: APK публикуется в GitHub Releases, а не в репозитории
+release/*.apk
+release/*.aab
+
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*~

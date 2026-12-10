@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
+<!-- Copyright (c) 2026 Кошевой А. Н. (UB6A) — идея; Скляров А. М. (UD6ANF) — разработка. Коммерческое использование запрещено. -->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>АКАС-6 — контроллер антенного ротатора</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+:root{--bg:#1a1a2e;--panel:#16213e;--accent:#0f3460;--hi:#e94560;--text:#eee;--ok:#4ecca3;--warn:#f0a500}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+.header{background:var(--panel);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--accent)}
+.header h1{font-size:1.2em;font-weight:600}
+.status{display:flex;align-items:center;gap:8px;font-size:.85em}
+.status .dot{width:10px;height:10px;border-radius:50%;background:var(--hi)}
+.status .dot.ok{background:var(--ok)}
+
+.main{display:grid;grid-template-columns:1fr 380px;grid-template-rows:1fr auto;height:calc(100vh - 50px)}
+.map-wrap{position:relative;min-height:400px}
+#map{width:100%;height:100%}
+
+.sidebar{background:var(--panel);overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--accent);border-radius:8px;padding:12px}
+.card h3{font-size:.9em;margin-bottom:8px;color:var(--warn);text-transform:uppercase;letter-spacing:1px}
+
+/* Compass */
+.compass-wrap{display:flex;justify-content:center;padding:10px}
+.compass{position:relative;width:200px;height:200px}
+.compass svg{width:100%;height:100%}
+.compass .lbl{font-size:.75em;fill:var(--text);text-anchor:middle;dominant-baseline:central}
+.compass .needle-az{stroke:var(--hi);stroke-width:3;fill:none}
+.compass .needle-el{stroke:var(--ok);stroke-width:2;fill:none;stroke-dasharray:4,3}
+.compass .target-az{stroke:var(--warn);stroke-width:2;fill:none;opacity:.6}
+
+.pos-display{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
+.pos-display .val{font-size:2em;font-weight:700;font-family:'Courier New',monospace}
+.pos-display .lbl{font-size:.7em;color:#aaa}
+.pos-display .az-val{color:var(--hi)}
+.pos-display .el-val{color:var(--ok)}
+
+/* Controls */
+.ctrl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ctrl-grid button{padding:10px 4px;border:none;border-radius:6px;font-size:.85em;cursor:pointer;background:#1a1a3e;color:var(--text);transition:.15s}
+.ctrl-grid button:hover{background:var(--hi)}
+.ctrl-grid button:active{transform:scale(.95)}
+.ctrl-grid .stop-btn{background:var(--hi);font-weight:700;grid-column:2}
+
+.goto-row{display:flex;gap:6px;align-items:center}
+.goto-row input{flex:1;padding:6px;border:1px solid #444;border-radius:4px;background:#111;color:var(--text);text-align:center;font-size:.9em}
+.goto-row button{padding:6px 14px;border:none;border-radius:4px;background:var(--ok);color:#111;cursor:pointer;font-weight:600}
+
+/* Map selector */
+.map-select{display:flex;gap:4px;position:absolute;top:10px;right:10px;z-index:1000}
+.map-select button{padding:5px 10px;border:1px solid #666;border-radius:4px;background:rgba(0,0,0,.7);color:#fff;cursor:pointer;font-size:.75em}
+.map-select button.active{background:var(--hi);border-color:var(--hi)}
+
+/* Satellite list */
+.sat-list{max-height:200px;overflow-y:auto;font-size:.8em}
+.sat-list .sat-item{display:flex;justify-content:space-between;align-items:center;padding:4px 6px;border-bottom:1px solid #1a1a2e;cursor:pointer;transition:.1s}
+.sat-list .sat-item:hover{background:rgba(255,255,255,.05)}
+.sat-list .sat-item.tracking{background:rgba(78,204,163,.25);border-left:3px solid var(--ok);box-shadow:inset 0 0 8px rgba(78,204,163,.3)}
+.sat-list .sat-item.below-horizon{opacity:.45;cursor:default}
+.sat-list .sat-item.below-horizon:hover{background:transparent}
+.sat-list .sat-item .sat-icon{margin-right:5px;font-size:.95em;flex-shrink:0}
+.sat-list .sat-item .name{flex:1}
+.sat-list .sat-item .info{color:#aaa;font-size:.85em}
+
+/* Celestial */
+.cel-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:.8em}
+.cel-item{padding:6px;background:rgba(0,0,0,.2);border-radius:4px;cursor:pointer;transition:.1s}
+.cel-item:hover{background:rgba(255,255,255,.05)}
+.cel-item.tracking{border:1px solid var(--ok);background:rgba(78,204,163,.25);box-shadow:inset 0 0 8px rgba(78,204,163,.3)}
+.cel-item .name{font-weight:600}
+.cel-item .pos{color:#aaa;font-size:.85em}
+
+/* Search & filter */
+.search-row{display:flex;gap:4px;margin-bottom:6px}
+.search-row input{flex:1;padding:5px 8px;border:1px solid #444;border-radius:4px;background:#111;color:var(--text);font-size:.8em}
+.search-row select{padding:5px;border:1px solid #444;border-radius:4px;background:#111;color:var(--text);font-size:.8em}
+
+/* Location */
+.loc-row{display:flex;gap:4px;align-items:center;font-size:.8em}
+.loc-row input{width:80px;padding:4px;border:1px solid #444;border-radius:4px;background:#111;color:var(--text);text-align:center}
+.loc-row label{color:#aaa}
+.loc-row button{padding:4px 8px;border:none;border-radius:4px;background:var(--accent);color:var(--text);cursor:pointer;font-size:.8em}
+
+.footer{grid-column:1/-1;background:var(--panel);padding:6px 16px;font-size:.75em;color:#666;border-top:1px solid var(--accent);display:flex;justify-content:space-between}
+
+/* Help modal */
+.help-btn{width:30px;height:30px;border:1px solid #444;border-radius:50%;background:transparent;color:var(--text);cursor:pointer;font-size:.95em;font-weight:700;transition:.15s;line-height:1}
+.help-btn:hover{border-color:var(--warn);color:var(--warn)}
+.help-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:9999;justify-content:center;align-items:flex-start;padding:20px;overflow-y:auto}
+.help-overlay.open{display:flex}
+.help-content{background:var(--panel);border:1px solid var(--accent);border-radius:10px;max-width:820px;width:100%;padding:24px 28px;position:relative;color:var(--text);line-height:1.6}
+.help-content h2{color:var(--warn);margin:18px 0 8px;font-size:1.1em;text-transform:uppercase;letter-spacing:1px}
+.help-content h2:first-of-type{margin-top:0}
+.help-content p,.help-content li{font-size:.88em;color:#ccc}
+.help-content ul{padding-left:18px;margin:4px 0 10px}
+.help-content pre{background:#0d1117;padding:12px;border-radius:6px;overflow-x:auto;font-size:.78em;line-height:1.45;color:#8be9fd;margin:8px 0}
+.help-content table{width:100%;border-collapse:collapse;font-size:.82em;margin:8px 0}
+.help-content th{background:var(--accent);padding:6px 8px;text-align:left;color:var(--warn)}
+.help-content td{padding:5px 8px;border-bottom:1px solid #1a1a2e}
+.help-close{position:absolute;top:12px;right:16px;background:none;border:none;color:var(--text);font-size:1.5em;cursor:pointer;line-height:1}
+.help-close:hover{color:var(--hi)}
+
+/* City search */
+.city-results{max-height:160px;overflow-y:auto;font-size:.8em;margin-top:6px}
+.city-item{padding:6px;border-bottom:1px solid #1a1a2e;cursor:pointer;transition:.1s;font-size:.85em;color:#ccc}
+.city-item:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.city-item .city-name{font-weight:600;color:var(--text)}
+.city-item .city-detail{color:#888;font-size:.85em;margin-top:2px}
+.city-confirm-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);z-index:9998;justify-content:center;align-items:center}
+.city-confirm-overlay.open{display:flex}
+.city-confirm{background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:20px 24px;max-width:400px;width:90%;text-align:center}
+.city-confirm h3{color:var(--warn);margin-bottom:12px;font-size:1em}
+.city-confirm p{font-size:.88em;color:#ccc;margin:6px 0}
+.city-confirm .val{font-size:1.3em;font-weight:700;color:var(--hi);font-family:'Courier New',monospace}
+.city-confirm-btns{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.city-confirm-btns button{padding:8px 20px;border:none;border-radius:6px;cursor:pointer;font-weight:600;font-size:.9em}
+.city-confirm-btns .btn-ok{background:var(--ok);color:#111}
+.city-confirm-btns .btn-cancel{background:#444;color:var(--text)}
+
+/* Lang toggle */
+.lang-btn{padding:4px 10px;border:1px solid #444;border-radius:4px;background:transparent;color:var(--text);cursor:pointer;font-size:.8em;font-weight:600;letter-spacing:1px;transition:.15s}
+.lang-btn:hover{border-color:var(--hi);color:var(--hi)}
+.lang-btn .active-lang{color:var(--hi)}
+
+/* Demo toggle */
+.demo-btn{padding:4px 10px;border:1px solid #444;border-radius:4px;background:transparent;color:var(--text);cursor:pointer;font-size:.8em;font-weight:600;letter-spacing:1px;transition:.15s}
+.demo-btn:hover{border-color:var(--warn);color:var(--warn)}
+.demo-btn.active{border-color:var(--warn);color:var(--warn);background:rgba(240,165,0,.15)}
+.status .dot.demo{background:var(--warn)}
+
+@media(max-width:800px){
+  .main{grid-template-columns:1fr;grid-template-rows:50vh 1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1 data-i18n="title">Antenna Rotator Controller</h1>
+  <div class="status">
+    <button class="demo-btn" id="demoBtn" onclick="toggleDemo()" title="Demo">DEMO</button>
+    <button class="help-btn" onclick="openHelp()" title="Help">?</button>
+    <button class="lang-btn" onclick="toggleLang()" title="RU / EN"><span id="langRu">RU</span> | <span id="langEn">EN</span></button>
+    <span class="dot" id="connDot"></span>
+    <span id="connText" data-i18n="disconnected">Disconnected</span>
+  </div>
+</div>
+
+<!-- CITY CONFIRM POPUP -->
+<div class="city-confirm-overlay" id="cityConfirmOverlay" onclick="if(event.target===this)closeCityConfirm()">
+  <div class="city-confirm" id="cityConfirmBox"></div>
+</div>
+
+<!-- HELP MODAL -->
+<div class="help-overlay" id="helpOverlay" onclick="if(event.target===this)closeHelp()">
+  <div class="help-content" id="helpContent"></div>
+</div>
+
+<div class="main">
+  <!-- MAP -->
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div class="map-select">
+      <button class="active" data-map="osm">OSM</button>
+      <button data-map="google">Google</button>
+      <button data-map="yandex">Yandex</button>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <!-- Position -->
+    <div class="card">
+      <h3 data-i18n="position">Position</h3>
+      <div class="compass-wrap">
+        <div class="compass">
+          <svg viewBox="0 0 200 200" id="compassSvg">
+            <circle cx="100" cy="100" r="90" fill="none" stroke="#333" stroke-width="1"/>
+            <circle cx="100" cy="100" r="60" fill="none" stroke="#222" stroke-width="1"/>
+            <circle cx="100" cy="100" r="30" fill="none" stroke="#222" stroke-width="1"/>
+            <text x="100" y="14" class="lbl">N</text>
+            <text x="190" y="104" class="lbl">E</text>
+            <text x="100" y="196" class="lbl">S</text>
+            <text x="12" y="104" class="lbl">W</text>
+            <line id="needleAz" x1="100" y1="100" x2="100" y2="20" class="needle-az"/>
+            <line id="targetLine" x1="100" y1="100" x2="100" y2="25" class="target-az"/>
+            <circle cx="100" cy="100" r="4" fill="var(--hi)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="pos-display">
+        <div><div class="val az-val" id="azVal">---</div><div class="lbl">AZ</div></div>
+        <div><div class="val el-val" id="elVal">---</div><div class="lbl">EL</div></div>
+      </div>
+    </div>
+
+    <!-- Manual Control -->
+    <div class="card">
+      <h3 data-i18n="control">Control</h3>
+      <div class="ctrl-grid">
+        <button onclick="sendRotate('ccw')">&#x25C0; CCW</button>
+        <button onclick="sendRotate('up')">&#x25B2; UP</button>
+        <button onclick="sendRotate('cw')">CW &#x25B6;</button>
+        <button onclick="sendStop('az')" data-i18n="stopAz">Stop AZ</button>
+        <button class="stop-btn" onclick="sendStop()" data-i18n="stop">STOP</button>
+        <button onclick="sendStop('el')" data-i18n="stopEl">Stop EL</button>
+        <button></button>
+        <button onclick="sendRotate('down')">&#x25BC; DN</button>
+        <button></button>
+      </div>
+      <div style="margin-top:8px">
+        <div class="goto-row">
+          <input type="number" id="gotoAz" placeholder="AZ" min="0" max="359" value="0">
+          <input type="number" id="gotoEl" placeholder="EL" min="0" max="90" value="0">
+          <button onclick="sendGoto()" data-i18n="go">GO</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Location -->
+    <div class="card">
+      <h3 data-i18n="myLocation">My Location</h3>
+      <div class="loc-row">
+        <label>Lat</label><input type="number" id="myLat" step="0.001" value="55.751">
+        <label>Lon</label><input type="number" id="myLon" step="0.001" value="37.618">
+        <button onclick="setMyLocation()" data-i18n="set">Set</button>
+        <button onclick="geolocate()" data-i18n="gps">GPS</button>
+      </div>
+    </div>
+
+    <!-- City Search -->
+    <div class="card">
+      <h3 data-i18n="citySearch">City Search</h3>
+      <div class="search-row">
+        <input type="text" id="cityInput" data-i18n-placeholder="cityPlaceholder" placeholder="City name..." onkeydown="if(event.key==='Enter')searchCity()">
+        <button onclick="searchCity()" data-i18n="find">Find</button>
+      </div>
+      <div class="city-results" id="cityResults"></div>
+    </div>
+
+    <!-- Satellites -->
+    <div class="card">
+      <h3 data-i18n="satellites">Satellites</h3>
+      <div class="search-row">
+        <input type="text" id="satSearch" data-i18n-placeholder="search" placeholder="Search..." oninput="filterSats()">
+        <select id="satGroup" onchange="loadTLE()">
+          <option value="amateur" data-i18n="satAmateur">Amateur</option>
+          <option value="stations" data-i18n="satStations">Space Stations</option>
+          <option value="visual" data-i18n="satBrightest">Brightest</option>
+          <option value="weather" data-i18n="satWeather">Weather</option>
+          <option value="starlink">Starlink</option>
+          <option value="gps-ops">GPS</option>
+          <option value="geo" data-i18n="satGeo">Geostationary</option>
+        </select>
+      </div>
+      <div class="sat-list" id="satList"></div>
+    </div>
+
+    <!-- Celestial -->
+    <div class="card">
+      <h3 data-i18n="celestial">Celestial Bodies</h3>
+      <div class="cel-grid" id="celGrid"></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span id="footInfo">Rotator Controller v1.0</span>
+    <span id="footTime"></span>
+  </div>
+</div>
+
+<!-- Leaflet -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- satellite.js for SGP4 -->
+<script src="https://unpkg.com/satellite.js@5.0.0/dist/satellite.min.js"></script>
+
+<script>
+// ============================================================
+// i18n — LOCALIZATION
+// ============================================================
+const LANG = {
+  ru: {
+    title: 'АКАС-6 — контроллер антенного ротатора',
+    connected: 'Подключено', disconnected: 'Отключено',
+    position: 'Позиция', control: 'Управление',
+    myLocation: 'Моя локация', satellites: 'Спутники',
+    celestial: 'Небесные тела',
+    stop: 'СТОП', stopAz: 'Стоп AZ', stopEl: 'Стоп EL',
+    search: 'Поиск...', set: 'Задать', gps: 'GPS', go: 'ПЕРЕЙТИ',
+    satAmateur: 'Любительские', satStations: 'Космич. станции',
+    satBrightest: 'Яркие', satWeather: 'Метео', satGeo: 'Геостационарные',
+    Sun: 'Солнце', Moon: 'Луна', Mercury: 'Меркурий', Venus: 'Венера',
+    Mars: 'Марс', Jupiter: 'Юпитер', Saturn: 'Сатурн',
+    Polaris: 'Полярная', Sirius: 'Сириус', Betelgeuse: 'Бетельгейзе',
+    Vega: 'Вега', Arcturus: 'Арктур',
+    loading: 'Загрузка...',
+    footer: 'Контроллер ротатора v1.0',
+    citySearch: 'Поиск города', find: 'Найти', cityPlaceholder: 'Название города...',
+    pointAntenna: 'Навести антенну на', confirm: 'Подтвердить', cancel: 'Отмена',
+    pointOnMap: 'Навести антенну в выбранную точку?',
+    trackObject: 'Следить за', elevation: 'Угол места',
+    belowHorizon: 'Объект ниже горизонта',
+    bearing: 'Азимут', distance: 'Расстояние', km: 'км',
+    cityNotFound: 'Ничего не найдено', cityError: 'Ошибка поиска',
+    demo: 'Демо', demoMode: 'Демо-режим',
+    help: 'Справка',
+    helpDevice: 'Описание устройства',
+    helpDeviceText: 'Контроллер антенного ротатора на базе Arduino Nano — система управления поворотным устройством антенны по азимуту (AZ: 0°–360°) и углу места (EL: 0°–90°). Поддерживает ручное управление кнопками/джойстиком, автоматическое наведение по протоколу GS-232A, слежение за спутниками и небесными телами через веб-интерфейс.',
+    helpKit: 'Состав комплекта: Arduino Nano, 4 реле (AZ CW/CCW, EL UP/DN), потенциометры обратной связи AZ/EL, аналоговый джойстик, дисплей TM1637, кнопки управления (6 шт), светодиод UART.',
+    helpSchematic: 'Электросхема',
+    helpPinout: 'Распиновка',
+    helpModes: 'Режимы работы',
+    helpModesText: 'TRACKING — автоматическое слежение за целью (спутник, небесное тело, заданный азимут). PRESET_EDIT — ввод целевого угла вручную кнопками SET + направления. CALIBRATION — калибровка датчиков положения (потенциометров). HYSTERESIS_ADJ — настройка зоны нечувствительности для предотвращения «рыскания» вблизи цели.',
+    helpCalibration: 'Калибровка',
+    helpCalibrationText: '1. Войти в режим CALIBRATION (удерживать SET 3 сек).\n2. Вручную повернуть антенну в положение 0° AZ (Север) → нажать SET.\n3. Повернуть в 360° AZ → нажать SET.\n4. Установить 0° EL (горизонт) → нажать SET.\n5. Установить 90° EL (зенит) → нажать SET.\n6. Значения сохраняются в EEPROM автоматически.',
+    helpProtocol: 'Протокол GS-232A',
+    helpWebUI: 'Веб-интерфейс',
+    helpWebUIText: 'Подключение через WebSocket к ESP/серверу. Карта с отображением направления антенны. Слежение за спутниками (TLE с CelesTrak + SGP4). Расчёт положения небесных тел (Солнце, Луна, планеты, звёзды). Ручное управление и GOTO по азимуту/углу места.',
+    helpAuthors: 'Авторы',
+    helpAuthorsText: 'Разработка: UB6A, UD6ANF. Проект с открытым исходным кодом для радиолюбительского сообщества.'
+  },
+  en: {
+    title: 'AKAS-6 — Antenna Rotator Controller',
+    connected: 'Connected', disconnected: 'Disconnected',
+    position: 'Position', control: 'Control',
+    myLocation: 'My Location', satellites: 'Satellites',
+    celestial: 'Celestial Bodies',
+    stop: 'STOP', stopAz: 'Stop AZ', stopEl: 'Stop EL',
+    search: 'Search...', set: 'Set', gps: 'GPS', go: 'GO',
+    satAmateur: 'Amateur', satStations: 'Space Stations',
+    satBrightest: 'Brightest', satWeather: 'Weather', satGeo: 'Geostationary',
+    Sun: 'Sun', Moon: 'Moon', Mercury: 'Mercury', Venus: 'Venus',
+    Mars: 'Mars', Jupiter: 'Jupiter', Saturn: 'Saturn',
+    Polaris: 'Polaris', Sirius: 'Sirius', Betelgeuse: 'Betelgeuse',
+    Vega: 'Vega', Arcturus: 'Arcturus',
+    loading: 'Loading...',
+    footer: 'Rotator Controller v1.0',
+    citySearch: 'City Search', find: 'Find', cityPlaceholder: 'City name...',
+    pointAntenna: 'Point antenna to', confirm: 'Confirm', cancel: 'Cancel',
+    pointOnMap: 'Point antenna to selected location?',
+    trackObject: 'Track', elevation: 'Elevation',
+    belowHorizon: 'Object is below the horizon',
+    bearing: 'Bearing', distance: 'Distance', km: 'km',
+    cityNotFound: 'Nothing found', cityError: 'Search error',
+    demo: 'Demo', demoMode: 'Demo Mode',
+    help: 'Help',
+    helpDevice: 'Device Description',
+    helpDeviceText: 'Arduino Nano-based antenna rotator controller — a system for controlling antenna rotation in azimuth (AZ: 0°–360°) and elevation (EL: 0°–90°). Supports manual control via buttons/joystick, automatic pointing via GS-232A protocol, satellite and celestial body tracking through the web interface.',
+    helpKit: 'Kit contents: Arduino Nano, 4 relays (AZ CW/CCW, EL UP/DN), AZ/EL feedback potentiometers, analog joystick, TM1637 display, control buttons (6 pcs), UART LED.',
+    helpSchematic: 'Schematic',
+    helpPinout: 'Pin Assignment',
+    helpModes: 'Operating Modes',
+    helpModesText: 'TRACKING — automatic target tracking (satellite, celestial body, set azimuth). PRESET_EDIT — manual target angle input using SET + direction buttons. CALIBRATION — position sensor (potentiometer) calibration. HYSTERESIS_ADJ — dead zone adjustment to prevent "hunting" near target.',
+    helpCalibration: 'Calibration',
+    helpCalibrationText: '1. Enter CALIBRATION mode (hold SET for 3 sec).\n2. Manually rotate antenna to 0° AZ (North) → press SET.\n3. Rotate to 360° AZ → press SET.\n4. Set 0° EL (horizon) → press SET.\n5. Set 90° EL (zenith) → press SET.\n6. Values are saved to EEPROM automatically.',
+    helpProtocol: 'GS-232A Protocol',
+    helpWebUI: 'Web Interface',
+    helpWebUIText: 'WebSocket connection to ESP/server. Map showing antenna direction. Satellite tracking (TLE from CelesTrak + SGP4). Celestial body position calculation (Sun, Moon, planets, stars). Manual control and GOTO by azimuth/elevation.',
+    helpAuthors: 'Authors',
+    helpAuthorsText: 'Developed by: UB6A, UD6ANF. Open source project for the amateur radio community.'
+  }
+};
+
+let curLang = localStorage.getItem('rotLang') || 'ru';
+
+function t(key) {
+  return (LANG[curLang] && LANG[curLang][key]) || (LANG.en[key]) || key;
+}
+
+function applyLang(lang) {
+  curLang = lang;
+  localStorage.setItem('rotLang', lang);
+  // Update data-i18n elements
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    const val = t(key);
+    if (el.tagName === 'OPTION') el.textContent = val;
+    else el.textContent = val;
+  });
+  // Update data-i18n-placeholder elements
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
+  });
+  // Update lang button highlight
+  document.getElementById('langRu').className = lang === 'ru' ? 'active-lang' : '';
+  document.getElementById('langEn').className = lang === 'en' ? 'active-lang' : '';
+  // Re-render dynamic content
+  if (typeof updateCelGrid === 'function') updateCelGrid();
+  if (typeof renderSatList === 'function') renderSatList();
+  // Update demo/connection status text
+  if (demoMode) {
+    document.getElementById('connText').textContent = t('demo');
+  }
+  // Update footer
+  document.getElementById('footInfo').textContent = t('footer');
+  document.title = t('title');
+}
+
+function toggleLang() {
+  applyLang(curLang === 'ru' ? 'en' : 'ru');
+}
+
+// ============================================================
+// HELP MODAL
+// ============================================================
+function openHelp() {
+  const el = document.getElementById('helpOverlay');
+  document.getElementById('helpContent').innerHTML = buildHelpHTML();
+  el.classList.add('open');
+}
+function closeHelp() {
+  document.getElementById('helpOverlay').classList.remove('open');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHelp(); });
+
+function buildHelpHTML() {
+  const cal = t('helpCalibrationText').replace(/\n/g, '<br>');
+  return `<button class="help-close" onclick="closeHelp()">&times;</button>
+<h2>${t('helpDevice')}</h2>
+<p>${t('helpDeviceText')}</p>
+<p>${t('helpKit')}</p>
+
+<h2>${t('helpSchematic')}</h2>
+<pre>
+                        Arduino Nano
+                      ┌──────────────┐
+         AZ Pot ──── A0 │              │ D13 ──── LED UART
+         EL Pot ──── A1 │              │ D12 ──── Relay AZ CW
+      Joystick X ─── A2 │              │ D11 ──── Relay AZ CCW
+      Joystick Y ─── A3 │   ATmega328  │ D10 ──── Relay EL UP
+     TM1637 CLK ──── A4 │              │ D9  ──── Relay EL DN
+     TM1637 DIO ──── A5 │              │ D8  ──── Btn AZ CW
+                         │              │ D7  ──── Btn AZ CCW
+                         │     USB      │ D6  ──── Btn EL UP
+                         │              │ D5  ──── Btn EL DN
+                         │              │ D4  ──── Btn SET
+                         │              │ D2  ──── Btn Dimmer
+                         │  GND    5V   │
+                         └──────────────┘
+                              │     │
+    Buttons ──── GND ─────────┘     └──── Sensors VCC
+    Relays: Active LOW (HIGH = OFF)
+</pre>
+
+<h2>${t('helpPinout')}</h2>
+<table>
+<tr><th>Pin</th><th>Type</th><th>Function</th></tr>
+<tr><td>A0</td><td>Analog In</td><td>AZ Potentiometer</td></tr>
+<tr><td>A1</td><td>Analog In</td><td>EL Potentiometer</td></tr>
+<tr><td>A2</td><td>Analog In</td><td>Joystick X</td></tr>
+<tr><td>A3</td><td>Analog In</td><td>Joystick Y</td></tr>
+<tr><td>A4</td><td>Digital</td><td>TM1637 CLK</td></tr>
+<tr><td>A5</td><td>Digital</td><td>TM1637 DIO</td></tr>
+<tr><td>D2</td><td>Input</td><td>Btn Dimmer</td></tr>
+<tr><td>D4</td><td>Input</td><td>Btn SET</td></tr>
+<tr><td>D5</td><td>Input</td><td>Btn EL DN</td></tr>
+<tr><td>D6</td><td>Input</td><td>Btn EL UP</td></tr>
+<tr><td>D7</td><td>Input</td><td>Btn AZ CCW</td></tr>
+<tr><td>D8</td><td>Input</td><td>Btn AZ CW</td></tr>
+<tr><td>D9</td><td>Output</td><td>Relay EL DN</td></tr>
+<tr><td>D10</td><td>Output</td><td>Relay EL UP</td></tr>
+<tr><td>D11</td><td>Output</td><td>Relay AZ CCW</td></tr>
+<tr><td>D12</td><td>Output</td><td>Relay AZ CW</td></tr>
+<tr><td>D13</td><td>Output</td><td>LED UART</td></tr>
+</table>
+
+<h2>${t('helpModes')}</h2>
+<p>${t('helpModesText')}</p>
+
+<h2>${t('helpCalibration')}</h2>
+<p>${cal}</p>
+
+<h2>${t('helpProtocol')}</h2>
+<table>
+<tr><th>Command</th><th>Description</th></tr>
+<tr><td>Cxxx</td><td>Rotate to azimuth xxx (000–360)</td></tr>
+<tr><td>Wxxx yyy</td><td>Rotate to AZ xxx, EL yyy</td></tr>
+<tr><td>S</td><td>Stop all rotation</td></tr>
+<tr><td>A</td><td>Stop azimuth rotation</td></tr>
+<tr><td>E</td><td>Stop elevation rotation</td></tr>
+<tr><td>M</td><td>Rotate CW</td></tr>
+<tr><td>L</td><td>Rotate CCW</td></tr>
+<tr><td>U</td><td>Rotate UP</td></tr>
+<tr><td>D</td><td>Rotate DOWN</td></tr>
+<tr><td>C2</td><td>Query current AZ/EL</td></tr>
+</table>
+
+<h2>${t('helpWebUI')}</h2>
+<p>${t('helpWebUIText')}</p>
+
+<h2>${t('helpAuthors')}</h2>
+<p>${t('helpAuthorsText')}</p>`;
+}
+
+// ============================================================
+// GLOBALS
+// ============================================================
+let ws = null;
+let currentAz = 0, currentEl = 0;
+let demoMode = localStorage.getItem('rotDemo') === '1';
+let demoTimer = null;
+let demoTargetAz = 0, demoTargetEl = 0;
+let demoRotating = { az: 0, el: 0 }; // -1/0/+1 for continuous rotation
+let myLat = 55.751, myLon = 37.618, myAlt = 0;
+let map, tileLayer, myMarker, azLine;
+let satellites = []; // parsed TLE array
+let satMarkers = {};
+let trackingSat = null; // satellite being tracked
+let trackingCel = null; // celestial body being tracked
+let trackTimer = null;
+
+// ============================================================
+// DEMO MODE
+// ============================================================
+function toggleDemo() {
+  demoMode = !demoMode;
+  localStorage.setItem('rotDemo', demoMode ? '1' : '0');
+  applyDemoState();
+}
+
+function applyDemoState() {
+  const btn = document.getElementById('demoBtn');
+  btn.classList.toggle('active', demoMode);
+  if (demoMode) {
+    // Close real WS if open
+    if (ws) { ws.onclose = null; ws.close(); ws = null; }
+    document.getElementById('connDot').className = 'dot demo';
+    document.getElementById('connText').textContent = t('demo');
+    demoTargetAz = currentAz;
+    demoTargetEl = currentEl;
+    demoRotating = { az: 0, el: 0 };
+    startDemoTimer();
+  } else {
+    stopDemoTimer();
+    connectWS();
+  }
+}
+
+function startDemoTimer() {
+  if (demoTimer) return;
+  demoTimer = setInterval(demoTick, 80);
+}
+
+function stopDemoTimer() {
+  if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+}
+
+function demoTick() {
+  // Continuous rotation mode
+  if (demoRotating.az !== 0) {
+    demoTargetAz = demoRotating.az > 0 ? 359 : 0;
+  }
+  if (demoRotating.el !== 0) {
+    demoTargetEl = demoRotating.el > 0 ? 90 : 0;
+  }
+
+  let changed = false;
+  // Move AZ toward target
+  const diffAz = demoTargetAz - currentAz;
+  if (Math.abs(diffAz) > 0.5) {
+    // Shortest path for azimuth (wrap-around)
+    let step = 2;
+    let d = diffAz;
+    if (d > 180) d -= 360;
+    if (d < -180) d += 360;
+    currentAz += Math.sign(d) * Math.min(step, Math.abs(d));
+    currentAz = ((currentAz % 360) + 360) % 360;
+    currentAz = Math.round(currentAz);
+    changed = true;
+  }
+  // Move EL toward target
+  const diffEl = demoTargetEl - currentEl;
+  if (Math.abs(diffEl) > 0.5) {
+    const step = 1;
+    currentEl += Math.sign(diffEl) * Math.min(step, Math.abs(diffEl));
+    currentEl = Math.max(0, Math.min(90, Math.round(currentEl)));
+    changed = true;
+  }
+  if (changed) updatePositionUI();
+}
+
+function demoHandleCommand(obj) {
+  if (obj.type === 'goto') {
+    demoRotating = { az: 0, el: 0 };
+    demoTargetAz = Math.max(0, Math.min(359, obj.az || 0));
+    demoTargetEl = Math.max(0, Math.min(90, obj.el || 0));
+  } else if (obj.type === 'rotate') {
+    if (obj.dir === 'cw')  demoRotating.az = 1;
+    else if (obj.dir === 'ccw') demoRotating.az = -1;
+    else if (obj.dir === 'up')  demoRotating.el = 1;
+    else if (obj.dir === 'down') demoRotating.el = -1;
+  } else if (obj.type === 'stop') {
+    if (obj.axis === 'az' || obj.axis === 'all') {
+      demoRotating.az = 0;
+      demoTargetAz = currentAz;
+    }
+    if (obj.axis === 'el' || obj.axis === 'all') {
+      demoRotating.el = 0;
+      demoTargetEl = currentEl;
+    }
+  }
+}
+
+// ============================================================
+// WEBSOCKET
+// ============================================================
+function connectWS() {
+  if (demoMode) return;
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/ws`);
+
+  ws.onopen = () => updateConn(true);
+  ws.onclose = () => { updateConn(false); if (!demoMode) setTimeout(connectWS, 2000); };
+  ws.onerror = () => {};
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'position') {
+      currentAz = msg.az;
+      currentEl = msg.el;
+      updatePositionUI();
+    } else if (msg.type === 'serial') {
+      updateConn(msg.status === 'connected');
+    }
+  };
+}
+
+function updateConn(ok) {
+  if (demoMode) return;
+  document.getElementById('connDot').className = 'dot' + (ok ? ' ok' : '');
+  document.getElementById('connText').textContent = ok ? t('connected') : t('disconnected');
+}
+
+function wsSend(obj) {
+  if (demoMode) { demoHandleCommand(obj); return; }
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
+}
+
+function sendGoto() {
+  const az = parseInt(document.getElementById('gotoAz').value) || 0;
+  const el = parseInt(document.getElementById('gotoEl').value) || 0;
+  wsSend({ type: 'goto', az, el });
+}
+
+function sendStop(axis) {
+  wsSend({ type: 'stop', axis: axis || 'all' });
+}
+
+function sendRotate(dir) {
+  wsSend({ type: 'rotate', dir });
+}
+
+// ============================================================
+// POSITION UI
+// ============================================================
+function updatePositionUI() {
+  document.getElementById('azVal').textContent = String(currentAz).padStart(3, '0');
+  document.getElementById('elVal').textContent = String(currentEl).padStart(3, '0');
+  // Compass needle
+  const ang = currentAz - 90; // SVG: 0=right, so N=top => -90
+  const rad = ang * Math.PI / 180;
+  const len = 78;
+  document.getElementById('needleAz').setAttribute('x2', 100 + len * Math.cos(rad));
+  document.getElementById('needleAz').setAttribute('y2', 100 + len * Math.sin(rad));
+  // Target line on compass
+  updateTargetLine();
+  // AZ line on map
+  updateAzLine();
+}
+
+function updateTargetLine() {
+  let targetAz = null;
+  if (trackingSat !== null && satellites[trackingSat]) {
+    targetAz = satellites[trackingSat].az;
+  } else if (trackingCel !== null && celPositions[trackingCel]) {
+    targetAz = celPositions[trackingCel].az;
+  } else if (demoMode) {
+    targetAz = demoTargetAz;
+  }
+  const line = document.getElementById('targetLine');
+  if (targetAz !== null) {
+    const tAng = targetAz - 90;
+    const tRad = tAng * Math.PI / 180;
+    const tLen = 72;
+    line.setAttribute('x2', 100 + tLen * Math.cos(tRad));
+    line.setAttribute('y2', 100 + tLen * Math.sin(tRad));
+    line.style.opacity = '0.6';
+  } else {
+    line.style.opacity = '0';
+  }
+}
+
+// ============================================================
+// MAP
+// ============================================================
+const tileLayers = {
+  osm: { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attr: 'OSM' },
+  google: { url: 'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', attr: 'Google' },
+  yandex: { url: 'https://core-sat.maps.yandex.net/tiles?l=sat&x={x}&y={y}&z={z}&lang=ru_RU', attr: 'Yandex' }
+};
+
+function initMap() {
+  map = L.map('map', { zoomControl: true }).setView([myLat, myLon], 6);
+  switchMap('osm');
+
+  myMarker = L.circleMarker([myLat, myLon], {
+    radius: 8, color: '#e94560', fillColor: '#e94560', fillOpacity: 1
+  }).addTo(map).bindPopup('My Location');
+
+  azLine = L.polyline([[myLat, myLon], [myLat, myLon]], {
+    color: '#e94560', weight: 2, dashArray: '8,4'
+  }).addTo(map);
+
+  // Click on map -> confirm then set target
+  map.on('click', (e) => {
+    const bearing = calcBearing(myLat, myLon, e.latlng.lat, e.latlng.lng);
+    const dist = haversine(myLat, myLon, e.latlng.lat, e.latlng.lng) / 1000;
+    const az = Math.round(bearing);
+    const lat = e.latlng.lat, lon = e.latlng.lng;
+    const box = document.getElementById('cityConfirmBox');
+    box.innerHTML = `<h3>${t('pointOnMap')}</h3>
+      <p>${t('bearing')}: <span class="val">${az}°</span></p>
+      <p>${t('distance')}: <span class="val">${dist.toFixed(1)} ${t('km')}</span></p>
+      <div class="city-confirm-btns">
+        <button class="btn-ok" onclick="confirmMapClick(${az},${lat},${lon})">${t('confirm')}</button>
+        <button class="btn-cancel" onclick="closeCityConfirm()">${t('cancel')}</button>
+      </div>`;
+    document.getElementById('cityConfirmOverlay').classList.add('open');
+  });
+
+  // Map switcher buttons
+  document.querySelectorAll('.map-select button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.map-select button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      switchMap(btn.dataset.map);
+    });
+  });
+}
+
+function switchMap(name) {
+  if (tileLayer) map.removeLayer(tileLayer);
+  const t = tileLayers[name];
+  tileLayer = L.tileLayer(t.url, {
+    attribution: t.attr, maxZoom: 19, subdomains: name === 'osm' ? 'abc' : []
+  }).addTo(map);
+}
+
+function updateAzLine() {
+  const d = 5; // degrees distance for line visualization
+  const endLat = myLat + d * Math.cos(currentAz * Math.PI / 180);
+  const endLon = myLon + d * Math.sin(currentAz * Math.PI / 180) / Math.cos(myLat * Math.PI / 180);
+  azLine.setLatLngs([[myLat, myLon], [endLat, endLon]]);
+}
+
+function calcBearing(lat1, lon1, lat2, lon2) {
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const la1 = lat1 * Math.PI / 180, la2 = lat2 * Math.PI / 180;
+  const y = Math.sin(dLon) * Math.cos(la2);
+  const x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dLon);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+
+function calcElevation(lat1, lon1, alt1, lat2, lon2, alt2) {
+  const R = 6371000;
+  const d = haversine(lat1, lon1, lat2, lon2);
+  if (d < 1) return 90;
+  const el = Math.atan2(alt2 - alt1 - (d * d) / (2 * R), d);
+  return el * 180 / Math.PI;
+}
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// ============================================================
+// LOCATION
+// ============================================================
+function setMyLocation() {
+  myLat = parseFloat(document.getElementById('myLat').value) || 55.751;
+  myLon = parseFloat(document.getElementById('myLon').value) || 37.618;
+  localStorage.setItem('rotLat', myLat);
+  localStorage.setItem('rotLon', myLon);
+  myMarker.setLatLng([myLat, myLon]);
+  map.setView([myLat, myLon], map.getZoom());
+  updateAzLine();
+}
+
+function geolocate() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(pos => {
+    document.getElementById('myLat').value = pos.coords.latitude.toFixed(4);
+    document.getElementById('myLon').value = pos.coords.longitude.toFixed(4);
+    setMyLocation();
+  });
+}
+
+function loadSavedLocation() {
+  const lat = localStorage.getItem('rotLat');
+  const lon = localStorage.getItem('rotLon');
+  if (lat) { myLat = parseFloat(lat); document.getElementById('myLat').value = myLat; }
+  if (lon) { myLon = parseFloat(lon); document.getElementById('myLon').value = myLon; }
+}
+
+// ============================================================
+// SATELLITES (TLE + SGP4)
+// ============================================================
+async function loadTLE() {
+  const group = document.getElementById('satGroup').value;
+  const url = `https://celestrak.org/NORAD/elements/gp.php?GROUP=${group}&FORMAT=tle`;
+  try {
+    const resp = await fetch(url);
+    const text = await resp.text();
+    parseTLE(text);
+    renderSatList();
+    updateSatPositions();
+  } catch (e) {
+    console.error('TLE load error:', e);
+  }
+}
+
+function parseTLE(text) {
+  const lines = text.trim().split('\n').map(l => l.trim());
+  satellites = [];
+  for (let i = 0; i + 2 < lines.length; i += 3) {
+    if (!lines[i+1].startsWith('1') || !lines[i+2].startsWith('2')) continue;
+    try {
+      const satrec = satellite.twoline2satrec(lines[i+1], lines[i+2]);
+      satellites.push({ name: lines[i], satrec, lat: 0, lon: 0, alt: 0, az: 0, el: 0 });
+    } catch {}
+  }
+}
+
+function getSatPosition(sat, date) {
+  const posVel = satellite.propagate(sat.satrec, date);
+  if (!posVel.position) return null;
+  const gmst = satellite.gstime(date);
+  const geo = satellite.eciToGeodetic(posVel.position, gmst);
+  const latDeg = satellite.degreesLat(geo.latitude);
+  const lonDeg = satellite.degreesLong(geo.longitude);
+  const altKm = geo.height;
+
+  // Look angles from observer
+  const obsGeo = { longitude: myLon * Math.PI / 180, latitude: myLat * Math.PI / 180, height: myAlt / 1000 };
+  const look = satellite.ecfToLookAngles(obsGeo,
+    satellite.eciToEcf(posVel.position, gmst));
+
+  return {
+    lat: latDeg, lon: lonDeg, alt: altKm * 1000,
+    az: look.azimuth * 180 / Math.PI,
+    el: look.elevation * 180 / Math.PI
+  };
+}
+
+function updateSatPositions() {
+  const now = new Date();
+  // Clear old markers
+  Object.values(satMarkers).forEach(m => map.removeLayer(m));
+  satMarkers = {};
+
+  satellites.forEach((sat, i) => {
+    const pos = getSatPosition(sat, now);
+    if (!pos) return;
+    sat.lat = pos.lat; sat.lon = pos.lon; sat.alt = pos.alt;
+    sat.az = pos.az; sat.el = pos.el;
+
+    // Only show marker if above horizon or is being tracked
+    if (pos.el > -2 || trackingSat === i) {
+      const isTracked = trackingSat === i;
+      const color = isTracked ? '#4ecca3' : (pos.el > 0 ? '#f0a500' : '#666');
+      const marker = L.circleMarker([pos.lat, pos.lon], {
+        radius: isTracked ? 7 : 4, color, fillColor: color, fillOpacity: 0.8
+      }).addTo(map).bindPopup(`<b>${sat.name}</b><br>AZ: ${pos.az.toFixed(1)}° EL: ${pos.el.toFixed(1)}°<br>Alt: ${(pos.alt/1000).toFixed(0)} km`);
+      satMarkers[i] = marker;
+    }
+  });
+
+  // Update sat list info
+  renderSatList();
+
+  // If tracking a satellite, send goto
+  if (trackingSat !== null && satellites[trackingSat]) {
+    const sat = satellites[trackingSat];
+    const az = Math.round(sat.az);
+    const el = Math.max(0, Math.round(sat.el));
+    wsSend({ type: 'goto', az, el });
+  }
+}
+
+function renderSatList() {
+  const filter = document.getElementById('satSearch').value.toLowerCase();
+  const list = document.getElementById('satList');
+  let html = '';
+  satellites.forEach((sat, i) => {
+    if (filter && !sat.name.toLowerCase().includes(filter)) return;
+    const visible = sat.el > 0;
+    let cls = 'sat-item';
+    if (trackingSat === i) cls += ' tracking';
+    else if (!visible) cls += ' below-horizon';
+    const icon = visible ? '🛰️' : '⊘';
+    const elStr = visible ? `<span style="color:var(--ok)">${sat.el.toFixed(1)}°</span>` : `<span style="color:#666">${sat.el.toFixed(1)}°</span>`;
+    html += `<div class="${cls}" onclick="trackSat(${i})">
+      <span class="sat-icon">${icon}</span>
+      <span class="name">${sat.name}</span>
+      <span class="info">AZ:${sat.az.toFixed(0)}° EL:${elStr}</span>
+    </div>`;
+  });
+  list.innerHTML = html || `<div style="color:#666;padding:8px">${t('loading')}</div>`;
+}
+
+function filterSats() { renderSatList(); }
+
+function trackSat(idx) {
+  if (trackingSat === idx) {
+    trackingSat = null;
+    renderSatList();
+    updateCelGrid();
+    return;
+  }
+  const sat = satellites[idx];
+  if (!sat) return;
+  const box = document.getElementById('cityConfirmBox');
+  const elColor = sat.el > 0 ? 'var(--ok)' : 'var(--hi)';
+  const warning = sat.el <= 0 ? `<p style="color:var(--hi);font-size:.85em">${t('belowHorizon')}</p>` : '';
+  box.innerHTML = `<h3>${t('trackObject')} ${sat.name}?</h3>
+    <p>${t('bearing')}: <span class="val">${sat.az.toFixed(1)}°</span></p>
+    <p>${t('elevation')}: <span class="val" style="color:${elColor}">${sat.el.toFixed(1)}°</span></p>
+    ${warning}
+    <div class="city-confirm-btns">
+      <button class="btn-ok" onclick="confirmTrackSat(${idx})">${t('confirm')}</button>
+      <button class="btn-cancel" onclick="closeCityConfirm()">${t('cancel')}</button>
+    </div>`;
+  document.getElementById('cityConfirmOverlay').classList.add('open');
+}
+
+function confirmTrackSat(idx) {
+  closeCityConfirm();
+  trackingSat = idx; trackingCel = null;
+  const sat = satellites[idx];
+  if (sat) {
+    const az = Math.round(sat.az);
+    const el = Math.max(0, Math.round(sat.el));
+    document.getElementById('gotoAz').value = az;
+    document.getElementById('gotoEl').value = el;
+    wsSend({ type: 'goto', az, el });
+  }
+  renderSatList();
+  updateCelGrid();
+}
+
+// ============================================================
+// CELESTIAL BODIES (Sun, Moon, Planets, Stars)
+// ============================================================
+const CELESTIAL = [
+  { name: 'Sun', symbol: '☀️' },
+  { name: 'Moon', symbol: '🌙' },
+  { name: 'Mercury', symbol: '☿' },
+  { name: 'Venus', symbol: '♀' },
+  { name: 'Mars', symbol: '♂' },
+  { name: 'Jupiter', symbol: '♃' },
+  { name: 'Saturn', symbol: '♄' },
+  { name: 'Polaris', symbol: '⭐', ra: 37.9542, dec: 89.2641 },
+  { name: 'Sirius', symbol: '⭐', ra: 101.287, dec: -16.7161 },
+  { name: 'Betelgeuse', symbol: '⭐', ra: 88.793, dec: 7.407 },
+  { name: 'Vega', symbol: '⭐', ra: 279.235, dec: 38.784 },
+  { name: 'Arcturus', symbol: '⭐', ra: 213.915, dec: 19.182 },
+];
+
+let celPositions = {};
+
+function computeSunPosition(date) {
+  // Simplified solar position algorithm
+  const JD = date.getTime() / 86400000 + 2440587.5;
+  const n = JD - 2451545.0;
+  const L = (280.460 + 0.9856474 * n) % 360;
+  const g = ((357.528 + 0.9856003 * n) % 360) * Math.PI / 180;
+  const lambda = (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2*g)) * Math.PI / 180;
+  const epsilon = 23.439 * Math.PI / 180;
+  const ra = Math.atan2(Math.cos(epsilon) * Math.sin(lambda), Math.cos(lambda));
+  const dec = Math.asin(Math.sin(epsilon) * Math.sin(lambda));
+  return raDecToAzEl(ra, dec, date);
+}
+
+function computeMoonPosition(date) {
+  // Simplified lunar position
+  const JD = date.getTime() / 86400000 + 2440587.5;
+  const T = (JD - 2451545.0) / 36525;
+  const L0 = (218.316 + 481267.8813 * T) % 360;
+  const M = ((134.963 + 477198.8676 * T) % 360) * Math.PI / 180;
+  const F = ((93.272 + 483202.0175 * T) % 360) * Math.PI / 180;
+  const lon = (L0 + 6.289 * Math.sin(M)) * Math.PI / 180;
+  const lat = 5.128 * Math.sin(F) * Math.PI / 180;
+  const epsilon = 23.439 * Math.PI / 180;
+  const ra = Math.atan2(Math.sin(lon)*Math.cos(epsilon) - Math.tan(lat)*Math.sin(epsilon), Math.cos(lon));
+  const dec = Math.asin(Math.sin(lat)*Math.cos(epsilon) + Math.cos(lat)*Math.sin(epsilon)*Math.sin(lon));
+  return raDecToAzEl(ra, dec, date);
+}
+
+function computePlanetPosition(name, date) {
+  // Simplified planetary positions using mean orbital elements
+  const JD = date.getTime() / 86400000 + 2440587.5;
+  const T = (JD - 2451545.0) / 36525;
+
+  // Mean orbital elements J2000 (simplified)
+  const planets = {
+    'Mercury': { L: 252.251 + 149472.6746 * T, a: 0.387, e: 0.2056, i: 7.005, node: 48.331, peri: 77.456 },
+    'Venus':   { L: 181.980 + 58517.8157 * T, a: 0.723, e: 0.0068, i: 3.394, node: 76.680, peri: 131.564 },
+    'Mars':    { L: 355.433 + 19140.2993 * T, a: 1.524, e: 0.0934, i: 1.850, node: 49.558, peri: 336.060 },
+    'Jupiter': { L: 34.351 + 3034.9057 * T, a: 5.203, e: 0.0484, i: 1.303, node: 100.464, peri: 14.331 },
+    'Saturn':  { L: 50.077 + 1222.1138 * T, a: 9.537, e: 0.0542, i: 2.489, node: 113.666, peri: 93.057 },
+  };
+
+  const p = planets[name];
+  if (!p) return { az: 0, el: -90 };
+
+  // Earth's position
+  const Le = (100.464 + 36000.7698 * T) % 360;
+  const Me = ((357.529 + 35999.0503 * T) % 360) * Math.PI / 180;
+  const Ce = 1.915 * Math.sin(Me) + 0.020 * Math.sin(2*Me);
+  const earthLon = (Le + Ce) * Math.PI / 180;
+  const earthR = 1.00014 - 0.01671 * Math.cos(Me) - 0.00014 * Math.cos(2*Me);
+
+  // Planet's position (simplified heliocentric)
+  const Mp = ((p.L - p.peri) % 360) * Math.PI / 180;
+  const Cp = (2 * p.e * Math.sin(Mp) + 1.25 * p.e * p.e * Math.sin(2*Mp)) * 180 / Math.PI;
+  const planetLon = ((p.L + Cp) % 360) * Math.PI / 180;
+  const planetR = p.a * (1 - p.e * p.e) / (1 + p.e * Math.cos(Mp + Cp * Math.PI / 180));
+
+  // Geocentric ecliptic
+  const x = planetR * Math.cos(planetLon) - earthR * Math.cos(earthLon);
+  const y = planetR * Math.sin(planetLon) - earthR * Math.sin(earthLon);
+  const z = planetR * Math.sin(p.i * Math.PI / 180) * Math.sin(planetLon - p.node * Math.PI / 180);
+
+  const epsilon = 23.439 * Math.PI / 180;
+  const ecLon = Math.atan2(y, x);
+  const ecLat = Math.atan2(z, Math.sqrt(x*x + y*y));
+
+  const ra = Math.atan2(Math.sin(ecLon)*Math.cos(epsilon) - Math.tan(ecLat)*Math.sin(epsilon), Math.cos(ecLon));
+  const dec = Math.asin(Math.sin(ecLat)*Math.cos(epsilon) + Math.cos(ecLat)*Math.sin(epsilon)*Math.sin(ecLon));
+
+  return raDecToAzEl(ra, dec, date);
+}
+
+function raDecToAzEl(ra, dec, date) {
+  // Convert RA/Dec to Az/El for observer
+  const JD = date.getTime() / 86400000 + 2440587.5;
+  const T = (JD - 2451545.0) / 36525;
+  const GMST = (280.46061837 + 360.98564736629 * (JD - 2451545.0) + 0.000387933*T*T) % 360;
+  const LST = (GMST + myLon) * Math.PI / 180;
+  const HA = LST - ra;
+  const lat = myLat * Math.PI / 180;
+
+  const alt = Math.asin(Math.sin(dec)*Math.sin(lat) + Math.cos(dec)*Math.cos(lat)*Math.cos(HA));
+  const az = Math.atan2(-Math.cos(dec)*Math.sin(HA),
+                         Math.sin(dec)*Math.cos(lat) - Math.cos(dec)*Math.sin(lat)*Math.cos(HA));
+  return {
+    az: (az * 180 / Math.PI + 360) % 360,
+    el: alt * 180 / Math.PI
+  };
+}
+
+function fixedStarAzEl(raDeg, decDeg, date) {
+  const ra = raDeg * Math.PI / 180;
+  const dec = decDeg * Math.PI / 180;
+  return raDecToAzEl(ra, dec, date);
+}
+
+function updateCelestial() {
+  const now = new Date();
+  CELESTIAL.forEach(c => {
+    let pos;
+    if (c.name === 'Sun') pos = computeSunPosition(now);
+    else if (c.name === 'Moon') pos = computeMoonPosition(now);
+    else if (c.ra !== undefined) pos = fixedStarAzEl(c.ra, c.dec, now);
+    else pos = computePlanetPosition(c.name, now);
+    celPositions[c.name] = pos;
+  });
+  updateCelGrid();
+
+  // If tracking a celestial body, send goto
+  if (trackingCel !== null) {
+    const pos = celPositions[trackingCel];
+    if (pos) {
+      const az = Math.round(pos.az);
+      const el = Math.max(0, Math.round(pos.el));
+      wsSend({ type: 'goto', az, el });
+    }
+  }
+}
+
+function updateCelGrid() {
+  const grid = document.getElementById('celGrid');
+  let html = '';
+  CELESTIAL.forEach(c => {
+    const pos = celPositions[c.name];
+    if (!pos) return;
+    const cls = trackingCel === c.name ? 'cel-item tracking' : 'cel-item';
+    const visible = pos.el > 0;
+    const elColor = visible ? 'var(--ok)' : '#666';
+    html += `<div class="${cls}" onclick="trackCel('${c.name}')" style="${visible ? '' : 'opacity:.5'}">
+      <div class="name">${c.symbol} ${t(c.name)}</div>
+      <div class="pos">AZ:${pos.az.toFixed(1)}° <span style="color:${elColor}">EL:${pos.el.toFixed(1)}°</span></div>
+    </div>`;
+  });
+  grid.innerHTML = html;
+}
+
+function trackCel(name) {
+  if (trackingCel === name) {
+    trackingCel = null;
+    updateCelGrid();
+    renderSatList();
+    return;
+  }
+  const pos = celPositions[name];
+  if (!pos) return;
+  const celObj = CELESTIAL.find(c => c.name === name);
+  const displayName = celObj ? `${celObj.symbol} ${t(name)}` : t(name);
+  const elColor = pos.el > 0 ? 'var(--ok)' : 'var(--hi)';
+  const warning = pos.el <= 0 ? `<p style="color:var(--hi);font-size:.85em">${t('belowHorizon')}</p>` : '';
+  const box = document.getElementById('cityConfirmBox');
+  box.innerHTML = `<h3>${t('trackObject')} ${displayName}?</h3>
+    <p>${t('bearing')}: <span class="val">${pos.az.toFixed(1)}°</span></p>
+    <p>${t('elevation')}: <span class="val" style="color:${elColor}">${pos.el.toFixed(1)}°</span></p>
+    ${warning}
+    <div class="city-confirm-btns">
+      <button class="btn-ok" onclick="confirmTrackCel('${name}')">${t('confirm')}</button>
+      <button class="btn-cancel" onclick="closeCityConfirm()">${t('cancel')}</button>
+    </div>`;
+  document.getElementById('cityConfirmOverlay').classList.add('open');
+}
+
+function confirmTrackCel(name) {
+  closeCityConfirm();
+  trackingCel = name; trackingSat = null;
+  const pos = celPositions[name];
+  if (pos) {
+    const az = Math.round(pos.az);
+    const el = Math.max(0, Math.round(pos.el));
+    document.getElementById('gotoAz').value = az;
+    document.getElementById('gotoEl').value = el;
+    wsSend({ type: 'goto', az, el });
+  }
+  updateCelGrid();
+  renderSatList();
+}
+
+// ============================================================
+// CITY SEARCH (Nominatim)
+// ============================================================
+let cityMarker = null;
+
+async function searchCity() {
+  const query = document.getElementById('cityInput').value.trim();
+  if (!query) return;
+  const results = document.getElementById('cityResults');
+  results.innerHTML = `<div style="color:#666;padding:6px">${t('loading')}</div>`;
+  try {
+    const langParam = curLang === 'ru' ? 'ru' : 'en';
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=5&accept-language=${langParam}`;
+    const resp = await fetch(url, { headers: { 'User-Agent': 'RotatorNero/1.0' } });
+    const data = await resp.json();
+    if (!data.length) {
+      results.innerHTML = `<div style="color:#888;padding:6px">${t('cityNotFound')}</div>`;
+      return;
+    }
+    let html = '';
+    data.forEach((item, i) => {
+      const lat = parseFloat(item.lat).toFixed(4);
+      const lon = parseFloat(item.lon).toFixed(4);
+      html += `<div class="city-item" onclick="selectCity(${item.lat},${item.lon},'${item.display_name.replace(/'/g, "\\'")}')">
+        <div class="city-name">${item.display_name.split(',')[0]}</div>
+        <div class="city-detail">${lat}, ${lon} — ${item.display_name}</div>
+      </div>`;
+    });
+    results.innerHTML = html;
+  } catch (e) {
+    results.innerHTML = `<div style="color:var(--hi);padding:6px">${t('cityError')}</div>`;
+  }
+}
+
+function selectCity(lat, lon, name) {
+  const bearing = calcBearing(myLat, myLon, lat, lon);
+  const dist = haversine(myLat, myLon, lat, lon) / 1000;
+  const shortName = name.split(',')[0];
+  const box = document.getElementById('cityConfirmBox');
+  box.innerHTML = `<h3>${t('pointAntenna')} ${shortName}?</h3>
+    <p>${t('bearing')}: <span class="val">${bearing.toFixed(1)}°</span></p>
+    <p>${t('distance')}: <span class="val">${dist.toFixed(1)} ${t('km')}</span></p>
+    <div class="city-confirm-btns">
+      <button class="btn-ok" onclick="confirmCity(${bearing.toFixed(1)},${lat},${lon},'${shortName.replace(/'/g, "\\'")}')">${t('confirm')}</button>
+      <button class="btn-cancel" onclick="closeCityConfirm()">${t('cancel')}</button>
+    </div>`;
+  document.getElementById('cityConfirmOverlay').classList.add('open');
+}
+
+function confirmCity(az, lat, lon, name) {
+  closeCityConfirm();
+  wsSend({ type: 'goto', az: Math.round(az), el: 0 });
+  document.getElementById('gotoAz').value = Math.round(az);
+  document.getElementById('gotoEl').value = 0;
+  // Add marker on map
+  if (cityMarker) map.removeLayer(cityMarker);
+  cityMarker = L.marker([lat, lon], {
+    icon: L.divIcon({ className: '', html: '<div style="width:12px;height:12px;background:var(--warn);border-radius:50%;border:2px solid #fff"></div>' })
+  }).addTo(map).bindPopup(`<b>${name}</b><br>AZ: ${Math.round(az)}°`).openPopup();
+  map.setView([lat, lon], 6);
+}
+
+function confirmMapClick(az, lat, lon) {
+  closeCityConfirm();
+  document.getElementById('gotoAz').value = az;
+  document.getElementById('gotoEl').value = 0;
+  wsSend({ type: 'goto', az, el: 0 });
+  if (window._clickMarker) map.removeLayer(window._clickMarker);
+  window._clickMarker = L.marker([lat, lon], {
+    icon: L.divIcon({ className: '', html: '<div style="width:12px;height:12px;background:var(--warn);border-radius:50%;border:2px solid #fff"></div>' })
+  }).addTo(map).bindPopup(`AZ: ${az}°`).openPopup();
+}
+
+function closeCityConfirm() {
+  document.getElementById('cityConfirmOverlay').classList.remove('open');
+}
+
+// ============================================================
+// MAIN TIMERS
+// ============================================================
+function startTimers() {
+  // Update satellites every 2s
+  setInterval(() => { updateSatPositions(); }, 2000);
+  // Update celestial every 5s
+  setInterval(() => { updateCelestial(); }, 5000);
+  // Footer clock
+  setInterval(() => {
+    document.getElementById('footTime').textContent = new Date().toLocaleString('ru-RU');
+  }, 1000);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('DOMContentLoaded', () => {
+  loadSavedLocation();
+  initMap();
+  if (demoMode) {
+    applyDemoState();
+  } else {
+    connectWS();
+  }
+  loadTLE();
+  updateCelestial();
+  startTimers();
+  applyLang(curLang);
+});
+</script>
+</body>
+</html>

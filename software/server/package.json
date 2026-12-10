@@ -1,0 +1,15 @@
+{
+  "name": "rotator-server",
+  "version": "1.0.0",
+  "description": "WebSocket-to-Serial bridge for antenna rotator (GS-232A)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "list-ports": "node -e \"require('serialport').SerialPort.list().then(p=>p.forEach(x=>console.log(x.path,x.manufacturer||'')))\""
+  },
+  "dependencies": {
+    "serialport": "^12.0.0",
+    "ws": "^8.16.0",
+    "express": "^4.18.2"
+  }
+}

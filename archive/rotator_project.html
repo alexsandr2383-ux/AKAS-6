@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ротатор GS-232A — Антенный контроллер</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Unbounded:wght@400;600;800&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #0d1117;
+  --surface:   #161b22;
+  --surface2:  #1c2333;
+  --border:    #30363d;
+  --border2:   #21262d;
+  --accent:    #58a6ff;
+  --accent2:   #1f6feb;
+  --green:     #3fb950;
+  --green-dim: #238636;
+  --yellow:    #e3b341;
+  --red:       #f85149;
+  --orange:    #d29922;
+  --purple:    #bc8cff;
+  --teal:      #39d353;
+  --text:      #e6edf3;
+  --text-muted:#8b949e;
+  --text-dim:  #484f58;
+  --code-bg:   #0d1117;
+  --radius:    8px;
+  --radius-lg: 12px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Manrope', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── HEADER ── */
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 60px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo-dot {
+  width: 8px; height: 8px;
+  background: var(--green);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100%{ opacity:1; transform:scale(1); }
+  50%{ opacity:0.5; transform:scale(0.8); }
+}
+.header-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  background: var(--accent2);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 2px 8px;
+  opacity: 0.85;
+}
+.header-right {
+  margin-left: auto;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 18px;
+  border-radius: var(--radius);
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all .15s;
+  text-decoration: none;
+}
+.btn-primary {
+  background: var(--green-dim);
+  color: #fff;
+  border: 1px solid var(--green);
+}
+.btn-primary:hover { background: #2ea043; transform: translateY(-1px); }
+.btn-secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { background: var(--surface2); border-color: var(--accent); color: var(--accent); }
+.btn-accent {
+  background: var(--accent2);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+.btn-accent:hover { background: #388bfd30; transform: translateY(-1px); }
+
+/* ── LAYOUT ── */
+.layout {
+  display: grid;
+  grid-template-columns: 260px 1fr 300px;
+  grid-template-rows: auto;
+  min-height: calc(100vh - 60px);
+}
+
+/* ── SIDEBAR LEFT ── */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 20px 0;
+  overflow-y: auto;
+}
+.sidebar-section {
+  padding: 0 16px 16px;
+  border-bottom: 1px solid var(--border2);
+  margin-bottom: 8px;
+}
+.sidebar-title {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  padding: 12px 16px 8px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 6px;
+  margin: 1px 8px;
+  transition: all .12s;
+  font-weight: 500;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: var(--accent2)22; color: var(--accent); }
+.nav-icon { font-size: 15px; width: 18px; text-align: center; }
+
+.pin-map {
+  padding: 12px 16px;
+}
+.pin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+}
+.pin-row:last-child { border-bottom: none; }
+.pin-num {
+  color: var(--yellow);
+  font-weight: 500;
+  min-width: 36px;
+}
+.pin-name { color: var(--text); }
+.pin-role { color: var(--text-muted); font-size: 10px; }
+.pin-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.pin-sensor  { background: var(--accent); }
+.pin-relay   { background: var(--red); }
+.pin-btn     { background: var(--green); }
+.pin-display { background: var(--purple); }
+.pin-led     { background: var(--yellow); }
+
+/* ── MAIN ── */
+.main {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* tabs */
+.tabs {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-right: 1px solid var(--border);
+  white-space: nowrap;
+  transition: all .12s;
+  font-family: 'JetBrains Mono', monospace;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tab:hover { color: var(--text); background: var(--surface2); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--bg); }
+.tab-ext {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+/* code editor */
+.code-wrap {
+  flex: 1;
+  overflow: auto;
+  background: var(--code-bg);
+  position: relative;
+}
+.code-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.code-toolbar-right { margin-left: auto; display: flex; gap: 8px; }
+.copy-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 4px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 11px;
+  transition: all .12s;
+  font-family: 'Manrope', sans-serif;
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+.copy-btn.copied { border-color: var(--green); color: var(--green); }
+
+pre {
+  margin: 0;
+  padding: 24px 24px 24px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.7;
+  tab-size: 2;
+  overflow: visible;
+}
+.line-numbers {
+  display: inline-block;
+  vertical-align: top;
+  padding: 0 20px 0 24px;
+  color: var(--text-dim);
+  text-align: right;
+  user-select: none;
+  min-width: 60px;
+  border-right: 1px solid var(--border2);
+  margin-right: 20px;
+}
+.code-content { display: inline; }
+
+/* syntax */
+.kw  { color: #ff7b72; }  /* keywords */
+.ty  { color: #ffa657; }  /* types */
+.cm  { color: #6e7681; font-style: italic; }  /* comments */
+.st  { color: #a5d6ff; }  /* strings */
+.nm  { color: #79c0ff; }  /* numbers */
+.pp  { color: #d2a8ff; }  /* preprocessor */
+.fn  { color: #d2a8ff; }  /* functions */
+.ct  { color: #ffa657; }  /* constants */
+
+/* ── SIDEBAR RIGHT ── */
+.info-panel {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.info-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.info-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-family: 'Unbounded', sans-serif;
+  font-size: 9px;
+}
+.info-card-body { padding: 14px 16px; }
+
+.spec-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border2);
+  font-size: 12px;
+}
+.spec-row:last-child { border-bottom: none; }
+.spec-key { color: var(--text-muted); }
+.spec-val { color: var(--text); font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+.spec-val.green { color: var(--green); }
+.spec-val.yellow { color: var(--yellow); }
+.spec-val.accent { color: var(--accent); }
+
+.warn-box {
+  background: #e3b34115;
+  border: 1px solid #e3b34140;
+  border-left: 3px solid var(--yellow);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font-size: 12px;
+  color: #e3b341cc;
+  line-height: 1.6;
+}
+.warn-box strong { color: var(--yellow); display: block; margin-bottom: 4px; }
+
+.fix-box {
+  background: #3fb95015;
+  border: 1px solid #3fb95040;
+  border-left: 3px solid var(--green);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font-size: 12px;
+  color: #3fb950cc;
+  line-height: 1.6;
+}
+.fix-box strong { color: var(--green); display: block; margin-bottom: 4px; }
+
+.protocol-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border2);
+  font-size: 12px;
+}
+.protocol-row:last-child { border-bottom: none; }
+.proto-cmd {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--yellow);
+  font-weight: 700;
+  min-width: 60px;
+  padding-top: 1px;
+}
+.proto-desc { color: var(--text-muted); line-height: 1.5; }
+
+.hyst-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+}
+.hyst-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.hyst-badge.active {
+  background: #1f6feb33;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ── DOWNLOAD SECTION ── */
+.download-section {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 20px 32px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.dl-label {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.dl-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  background: var(--surface2);
+  border: 1px solid var(--green);
+  color: var(--green);
+  padding: 12px 20px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all .3s cubic-bezier(.34,1.56,.64,1);
+  z-index: 999;
+  font-family: 'Manrope', sans-serif;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    Ротатор GS-232A
+  </div>
+  <span class="header-badge">v1.0 · NANO 3.0.1 / UNO 3.0.2</span>
+  <div class="header-right">
+    <button class="btn btn-secondary" onclick="openArduinoIDE()">
+      ⚡ Открыть в Arduino IDE
+    </button>
+    <button class="btn btn-primary" onclick="downloadIno()">
+      ↓ Скачать .ino
+    </button>
+  </div>
+</header>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR LEFT -->
+  <aside class="sidebar">
+    <div class="sidebar-title">Навигация</div>
+    <div class="nav-item active" onclick="switchTab('code')"><span class="nav-icon">📄</span> Исходный код</div>
+    <div class="nav-item" onclick="switchTab('readme')"><span class="nav-icon">📖</span> README</div>
+    <div class="nav-item" onclick="switchTab('eeprom')"><span class="nav-icon">💾</span> EEPROM карта</div>
+
+    <div class="sidebar-title">Распиновка</div>
+    <div class="pin-map">
+      <div class="pin-row"><span class="pin-num">A0</span><span class="pin-name">AZ датчик</span><span class="pin-dot pin-sensor"></span></div>
+      <div class="pin-row"><span class="pin-num">A1</span><span class="pin-name">EL датчик</span><span class="pin-dot pin-sensor"></span></div>
+      <div class="pin-row"><span class="pin-num">A2</span><span class="pin-name">JOY X</span><span class="pin-dot pin-sensor"></span></div>
+      <div class="pin-row"><span class="pin-num">A3</span><span class="pin-name">JOY Y</span><span class="pin-dot pin-sensor"></span></div>
+      <div class="pin-row"><span class="pin-num">D2</span><span class="pin-name">TM CLK</span><span class="pin-dot pin-display"></span></div>
+      <div class="pin-row"><span class="pin-num">D3</span><span class="pin-name">TM DIO</span><span class="pin-dot pin-display"></span></div>
+      <div class="pin-row"><span class="pin-num">D4</span><span class="pin-name">BTN MODE</span><span class="pin-dot pin-btn"></span></div>
+      <div class="pin-row"><span class="pin-num">D5</span><span class="pin-name">BTN EL↓</span><span class="pin-dot pin-btn"></span></div>
+      <div class="pin-row"><span class="pin-num">D6</span><span class="pin-name">BTN EL↑</span><span class="pin-dot pin-btn"></span></div>
+      <div class="pin-row"><span class="pin-num">D7</span><span class="pin-name">BTN AZ←</span><span class="pin-dot pin-btn"></span></div>
+      <div class="pin-row"><span class="pin-num">D8</span><span class="pin-name">BTN AZ→</span><span class="pin-dot pin-btn"></span></div>
+      <div class="pin-row"><span class="pin-num">D9</span><span class="pin-name">REL EL↑</span><span class="pin-dot pin-relay"></span></div>
+      <div class="pin-row"><span class="pin-num">D10</span><span class="pin-name">REL EL↓</span><span class="pin-dot pin-relay"></span></div>
+      <div class="pin-row"><span class="pin-num">D11</span><span class="pin-name">REL AZ CW</span><span class="pin-dot pin-relay"></span></div>
+      <div class="pin-row"><span class="pin-num">D12</span><span class="pin-name">REL AZ CCW</span><span class="pin-dot pin-relay"></span></div>
+      <div class="pin-row"><span class="pin-num">D13</span><span class="pin-name">LED</span><span class="pin-dot pin-led"></span></div>
+      <div class="pin-row"><span class="pin-num" style="color:var(--green)">A4</span><span class="pin-name" style="color:var(--green)">BTN HYST ✓</span><span class="pin-dot pin-btn"></span></div>
+    </div>
+
+    <div class="sidebar-title">Зависимости</div>
+    <div style="padding: 0 16px 16px;">
+      <div style="font-size:12px; color:var(--text-muted); line-height:2;">
+        📦 <span style="color:var(--accent); font-family:monospace">EEPROM.h</span><br>
+        📦 <span style="color:var(--accent); font-family:monospace">TM1637Display</span><br>
+        <span style="color:var(--text-dim); font-size:11px; padding-left:18px;">by Avishkar Valani</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CODE -->
+  <main class="main">
+    <div class="tabs">
+      <div class="tab active" id="tab-code" onclick="switchTab('code')">
+        rotator_gs232a<span class="tab-ext">.ino</span>
+      </div>
+      <div class="tab" id="tab-readme" onclick="switchTab('readme')">
+        README<span class="tab-ext">.md</span>
+      </div>
+      <div class="tab" id="tab-eeprom" onclick="switchTab('eeprom')">
+        eeprom_map<span class="tab-ext">.txt</span>
+      </div>
+    </div>
+
+    <div class="code-toolbar">
+      <span>Arduino C++</span>
+      <span style="color:var(--border)">│</span>
+      <span id="line-count">— строк</span>
+      <div class="code-toolbar-right">
+        <button class="copy-btn" id="copy-btn" onclick="copyCode()">⎘ Копировать</button>
+      </div>
+    </div>
+
+    <div class="code-wrap" id="code-wrap">
+      <pre id="code-display"><span id="line-nums" class="line-numbers"></span><span id="code-body" class="code-content"></span></pre>
+    </div>
+  </main>
+
+  <!-- SIDEBAR RIGHT -->
+  <aside class="info-panel">
+
+    <div class="fix-box">
+      <strong>✅ Исправлено: конфликт PIN_BTN_HYST</strong>
+      Кнопка HYST перенесена с D2 на <strong>A4 (D18)</strong> — устраняет конфликт с TM1637 CLK. A4 не используется датчиками (те на A0–A3).
+    </div>
+
+    <div class="info-card">
+      <div class="info-card-header">⚙ Параметры сборки</div>
+      <div class="info-card-body">
+        <div class="spec-row"><span class="spec-key">Платформа</span><span class="spec-val">Arduino Uno / Nano</span></div>
+        <div class="spec-row"><span class="spec-key">UART</span><span class="spec-val green">9600 бод</span></div>
+        <div class="spec-row"><span class="spec-key">Протокол</span><span class="spec-val accent">Yaesu GS-232A</span></div>
+        <div class="spec-row"><span class="spec-key">Дисплей</span><span class="spec-val">TM1637 (D2/D3)</span></div>
+        <div class="spec-row"><span class="spec-key">EEPROM</span><span class="spec-val">20 байт</span></div>
+        <div class="spec-row"><span class="spec-key">Реле</span><span class="spec-val">LOW-active</span></div>
+        <div class="spec-row"><span class="spec-key">Точность</span><span class="spec-val yellow">± 0.5°</span></div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-card-header">📡 Протокол GS-232A</div>
+      <div class="info-card-body">
+        <div class="protocol-row"><span class="proto-cmd">C2</span><span class="proto-desc">Запрос позиции → +0XXX+0YYY</span></div>
+        <div class="protocol-row"><span class="proto-cmd">M XXX</span><span class="proto-desc">Установить AZ (0–359)</span></div>
+        <div class="protocol-row"><span class="proto-cmd">W XYYYY</span><span class="proto-desc">Установить AZ и EL</span></div>
+        <div class="protocol-row"><span class="proto-cmd">S</span><span class="proto-desc">Стоп всех осей</span></div>
+        <div class="protocol-row"><span class="proto-cmd">A / B</span><span class="proto-desc">AZ CCW / CW непрерывно</span></div>
+        <div class="protocol-row"><span class="proto-cmd">D / U</span><span class="proto-desc">EL вниз / вверх</span></div>
+        <div class="protocol-row"><span class="proto-cmd">X1–X4</span><span class="proto-desc">Остановка по оси / обеих</span></div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-card-header">🎛 Гистерезис (нажатие A4)</div>
+      <div class="info-card-body">
+        <div class="hyst-row">
+          <span class="hyst-badge">0.5°</span>
+          <span class="hyst-badge">1.0°</span>
+          <span class="hyst-badge">1.2°</span>
+          <span class="hyst-badge active">1.5°</span>
+          <span class="hyst-badge">2.0°</span>
+          <span class="hyst-badge">2.5°</span>
+          <span class="hyst-badge">3.0°</span>
+        </div>
+        <div style="font-size:11px; color:var(--text-dim); margin-top:6px;">По умолчанию: 1.5° · Хранится в EEPROM</div>
+      </div>
+    </div>
+
+    <div class="warn-box">
+      <strong>⚠ Первый запуск</strong>
+      Перед включением с подключёнными приводами выполните калибровку! Удерживайте кн3 (SET) 7 сек до появления <code style="color:var(--yellow)">CALIb</code> на дисплее.
+    </div>
+
+  </aside>
+</div>
+
+<!-- DOWNLOAD BAR -->
+<div class="download-section">
+  <span class="dl-label">Экспорт проекта:</span>
+  <div class="dl-buttons">
+    <button class="btn btn-primary" onclick="downloadIno()">↓ rotator_gs232a.ino</button>
+    <button class="btn btn-accent" onclick="openArduinoIDE()">⚡ Открыть в Arduino IDE</button>
+    <button class="btn btn-secondary" onclick="copyCode()">⎘ Скопировать код</button>
+    <button class="btn btn-secondary" onclick="window.print()">🖨 Распечатать</button>
+  </div>
+  <span style="margin-left:auto; font-size:11px; color:var(--text-dim);">UB6A · UD6ANF · Yaesu GS-232A</span>
+</div>
+
+<div class="toast" id="toast">✓ <span id="toast-msg">Скопировано!</span></div>
+
+<script>
+// ══════════════════════════════════════════════
+//  ИСХОДНЫЙ КОД (исправленный)
+// ══════════════════════════════════════════════
+const CODE = `/*
+ * ============================================================
+ * Двухосный ротатор с протоколом Yaesu GS-232A
+ * ============================================================
+ * Платформа : Arduino Uno / Nano
+ * UART       : 9600 бод (стандарт GS-232A)
+ * Автор      : UB6A, UD6ANF
+ *
+ * ── РАСПИНОВКА ──────────────────────────────────
+ * A0 (D14) — датчик азимута
+ * A1 (D15) — датчик элевации
+ * A2 (D16) — джойстик X (азимут)
+ * A3 (D17) — джойстик Y (элевация)
+ * A4 (D18) — кнопка HYST  ← исправлено (было D2, конфликт с TM CLK)
+ *
+ * D2       — TM1637 CLK
+ * D3       — TM1637 DIO
+ * D4       — кнопка MODE
+ * D5       — кнопка EL↓
+ * D6       — кнопка EL↑
+ * D7       — кнопка AZ←
+ * D8       — кнопка AZ→
+ * D9       — реле EL↑  (LOW = вкл)
+ * D10      — реле EL↓
+ * D11      — реле AZ CW
+ * D12      — реле AZ CCW
+ * D13      — LED индикатор
+ *
+ * ── EEPROM ──────────────────────────────────────
+ * 0  (int16) — AZ min ADC     4  (int16) — EL min ADC
+ * 2  (int16) — AZ max ADC     6  (int16) — EL max ADC
+ * 8  (int16) — Target AZ      10 (int16) — Target EL
+ * 12 (float) — Hysteresis     16 (int16) — Brightness
+ *
+ * ── ПРОТОКОЛ GS-232A ────────────────────────────
+ * C / C2   — запрос позиции → +0XXX+0YYY
+ * M XXX    — задать AZ (0–359)
+ * W XXXYYY — задать AZ и EL
+ * S        — стоп
+ * A / B    — AZ CCW / CW непрерывно
+ * D / U    — EL вниз / вверх
+ * X1–X4    — стоп по осям
+ * ============================================================
+ */
+
+#include <EEPROM.h>
+#include <TM1637Display.h>   // библиотека Avishkar Valani
+
+// ── ПИНЫ ─────────────────────────────────────────────────────
+#define PIN_AZ_SENSOR    A0
+#define PIN_EL_SENSOR    A1
+#define PIN_JOY_X        A2
+#define PIN_JOY_Y        A3
+#define PIN_BTN_HYST     A4  // D18 — не конфликтует с TM1637 (D2/D3)
+
+#define PIN_TM_CLK        2
+#define PIN_TM_DIO        3
+
+#define PIN_BTN_MODE      4
+#define PIN_BTN_EL_DOWN   5
+#define PIN_BTN_EL_UP     6
+#define PIN_BTN_AZ_CCW    7
+#define PIN_BTN_AZ_CW     8
+
+#define PIN_REL_EL_UP    9
+#define PIN_REL_EL_DOWN  10
+#define PIN_REL_AZ_CW    11
+#define PIN_REL_AZ_CCW   12
+#define PIN_LED          13
+
+// ── EEPROM-адреса ─────────────────────────────────────────────
+#define EEP_AZ_MIN   0
+#define EEP_AZ_MAX   2
+#define EEP_EL_MIN   4
+#define EEP_EL_MAX   6
+#define EEP_SET_AZ   8
+#define EEP_SET_EL  10
+#define EEP_HYST    12
+#define EEP_BRIGHT  16
+
+// ── ДИАПАЗОНЫ ─────────────────────────────────────────────────
+#define AZ_MIN_DEG   0
+#define AZ_MAX_DEG 359
+#define EL_MIN_DEG   0
+#define EL_MAX_DEG  45
+
+// ── РЕЖИМЫ ───────────────────────────────────────────────────
+enum Mode { MODE_AUTO, MODE_MANUAL, MODE_CALIB };
+
+// ── ГИСТЕРЕЗИС ────────────────────────────────────────────────
+const float hystTable[] = { 0.5, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0 };
+const int   hystTableSize = sizeof(hystTable) / sizeof(hystTable[0]);
+
+// ── ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ─────────────────────────────────────
+int   azCurrent = 0, elCurrent = 0;
+int   azTarget  = 0, elTarget  = 0;
+int   calAzMin  = 0, calAzMax  = 1023;
+int   calElMin  = 0, calElMax  = 1023;
+
+float hysteresis   = 1.5;
+int   hystIndex    = 3;
+Mode  currentMode  = MODE_AUTO;
+int   dispBrightness = 5;
+
+float azFiltered = 512, elFiltered = 512;
+const float FILTER_K = 0.1;
+
+bool relAzCW = false, relAzCCW = false;
+bool relElUp = false, relElDown = false;
+bool continuousAzCW  = false, continuousAzCCW = false;
+bool continuousElUp  = false, continuousElDown = false;
+
+String uartBuffer = "";
+unsigned long uartLastByte = 0;
+const unsigned long UART_TIMEOUT = 50;
+
+unsigned long lastSensorUpdate  = 0;
+unsigned long lastDisplayUpdate = 0;
+unsigned long ledLastToggle     = 0;
+bool ledState = false, uartConnected = false;
+
+int calibStep = 0;
+
+// ── СТРУКТУРА КНОПКИ ─────────────────────────────────────────
+struct Button {
+  int  pin;
+  bool lastState;
+  bool pressed;
+  bool held;
+  unsigned long pressTime;
+};
+Button btnMode = { PIN_BTN_MODE, HIGH, false, false, 0 };
+Button btnHyst = { PIN_BTN_HYST, HIGH, false, false, 0 };
+
+TM1637Display display(PIN_TM_CLK, PIN_TM_DIO);
+
+// ── EEPROM-хелперы ───────────────────────────────────────────
+int16_t eepReadInt(int a)        { int16_t v; EEPROM.get(a, v); return v; }
+void    eepWriteInt(int a, int16_t v) { EEPROM.put(a, v); }
+float   eepReadFloat(int a)      { float v; EEPROM.get(a, v); return v; }
+void    eepWriteFloat(int a, float v) { EEPROM.put(a, v); }
+
+// ── РЕЛЕ ─────────────────────────────────────────────────────
+void setRelay(int pin, bool on) { digitalWrite(pin, on ? LOW : HIGH); }
+
+void applyRelays() {
+  setRelay(PIN_REL_AZ_CW,   relAzCW);
+  setRelay(PIN_REL_AZ_CCW,  relAzCCW);
+  setRelay(PIN_REL_EL_UP,   relElUp);
+  setRelay(PIN_REL_EL_DOWN, relElDown);
+}
+
+void stopAll() {
+  relAzCW = relAzCCW = relElUp = relElDown = false;
+  continuousAzCW = continuousAzCCW = continuousElUp = continuousElDown = false;
+  applyRelays();
+}
+
+// ── ДЕБАУНС КНОПКИ ───────────────────────────────────────────
+void updateButton(Button &btn) {
+  bool state = digitalRead(btn.pin);
+  btn.pressed = false;
+  if (state == LOW && btn.lastState == HIGH) btn.pressTime = millis();
+  if (state == LOW) btn.held = (millis() - btn.pressTime) > 2000;
+  if (state == HIGH && btn.lastState == LOW) {
+    if ((millis() - btn.pressTime) > 30) btn.pressed = true;
+    btn.held = false;
+  }
+  btn.lastState = state;
+}
+
+// ── ЧТЕНИЕ ДАТЧИКОВ ──────────────────────────────────────────
+void readSensors() {
+  int rawAz = analogRead(PIN_AZ_SENSOR);
+  int rawEl = analogRead(PIN_EL_SENSOR);
+
+  // Аномал-фильтр: отбрасываем скачки > 99 ед.
+  if (abs(rawAz - (int)azFiltered) < 99) azFiltered += (rawAz - azFiltered) * FILTER_K;
+  if (abs(rawEl - (int)elFiltered) < 99) elFiltered += (rawEl - elFiltered) * FILTER_K;
+
+  // Масштабирование в градусы
+  azCurrent = constrain(map((int)azFiltered, calAzMin, calAzMax, AZ_MIN_DEG, AZ_MAX_DEG),
+                        AZ_MIN_DEG, AZ_MAX_DEG);
+  elCurrent = constrain(map((int)elFiltered, calElMin, calElMax, EL_MIN_DEG, EL_MAX_DEG),
+                        EL_MIN_DEG, EL_MAX_DEG);
+}
+
+// ── УПРАВЛЕНИЕ ВРАЩЕНИЕМ ─────────────────────────────────────
+void updateRotation() {
+  if (currentMode == MODE_CALIB) { stopAll(); return; }
+
+  if (currentMode == MODE_AUTO) {
+    relAzCW  = azCurrent < azTarget - hysteresis;
+    relAzCCW = azCurrent > azTarget + hysteresis;
+    relElUp   = elCurrent < elTarget - hysteresis;
+    relElDown = elCurrent > elTarget + hysteresis;
+
+  } else {  // MODE_MANUAL
+    relAzCW   = continuousAzCW;
+    relAzCCW  = continuousAzCCW;
+    relElUp   = continuousElUp;
+    relElDown = continuousElDown;
+
+    if (!continuousAzCW && !continuousAzCCW && !continuousElUp && !continuousElDown) {
+      int joyX = analogRead(PIN_JOY_X);
+      int joyY = analogRead(PIN_JOY_Y);
+      relAzCW   = (joyX <= 25)   || (digitalRead(PIN_BTN_AZ_CW)   == LOW);
+      relAzCCW  = (joyX >= 1000) || (digitalRead(PIN_BTN_AZ_CCW)  == LOW);
+      relElUp   = (joyY <= 25)   || (digitalRead(PIN_BTN_EL_UP)   == LOW);
+      relElDown = (joyY >= 1000) || (digitalRead(PIN_BTN_EL_DOWN) == LOW);
+      if (relAzCW  && relAzCCW)  relAzCW  = relAzCCW  = false;
+      if (relElUp  && relElDown) relElUp  = relElDown = false;
+    }
+  }
+  applyRelays();
+}
+
+// ── GS-232A КОМАНДЫ ──────────────────────────────────────────
+void processCommand(String cmd) {
+  cmd.trim();
+  if (cmd.length() == 0) return;
+
+  if (cmd == "C2" || cmd == "C") {
+    char buf[24];
+    if (cmd == "C2") snprintf(buf, sizeof(buf), "+0%03d+0%03d\\r\\n", azCurrent, elCurrent);
+    else             snprintf(buf, sizeof(buf), "+0%03d\\r\\n", azCurrent);
+    Serial.print(buf);
+    uartConnected = true; ledLastToggle = millis();
+  }
+  else if (cmd == "S") { stopAll(); currentMode = MODE_MANUAL; Serial.println("OK"); }
+  else if (cmd.startsWith("M") && cmd.length() >= 4) {
+    azTarget = constrain(cmd.substring(1).toInt(), AZ_MIN_DEG, AZ_MAX_DEG);
+    eepWriteInt(EEP_SET_AZ, azTarget);
+    continuousAzCW = continuousAzCCW = continuousElUp = continuousElDown = false;
+    currentMode = MODE_AUTO;  Serial.println("OK");
+  }
+  else if (cmd.startsWith("W") && cmd.length() >= 7) {
+    String d = cmd.substring(1); d.trim(); d.replace(" ", "");
+    if (d.length() >= 6) {
+      azTarget = constrain(d.substring(0, 3).toInt(), AZ_MIN_DEG, AZ_MAX_DEG);
+      elTarget = constrain(d.substring(3, 6).toInt(), EL_MIN_DEG, EL_MAX_DEG);
+      eepWriteInt(EEP_SET_AZ, azTarget); eepWriteInt(EEP_SET_EL, elTarget);
+      continuousAzCW = continuousAzCCW = continuousElUp = continuousElDown = false;
+      currentMode = MODE_AUTO;  Serial.println("OK");
+    }
+  }
+  else if (cmd=="A"){ currentMode=MODE_MANUAL; continuousAzCCW=true;  continuousAzCW=false;  Serial.println("OK"); }
+  else if (cmd=="B"){ currentMode=MODE_MANUAL; continuousAzCW=true;   continuousAzCCW=false; Serial.println("OK"); }
+  else if (cmd=="D"){ currentMode=MODE_MANUAL; continuousElDown=true;  continuousElUp=false;  Serial.println("OK"); }
+  else if (cmd=="U"){ currentMode=MODE_MANUAL; continuousElUp=true;    continuousElDown=false;Serial.println("OK"); }
+  else if (cmd=="X1"){ continuousAzCW=continuousAzCCW=false;
+    if (!continuousElUp&&!continuousElDown) currentMode=MODE_AUTO; Serial.println("OK"); }
+  else if (cmd=="X2"){ continuousElUp=continuousElDown=false;
+    if (!continuousAzCW&&!continuousAzCCW) currentMode=MODE_AUTO; Serial.println("OK"); }
+  else if (cmd=="X3"||cmd=="X4"){ stopAll(); currentMode=MODE_AUTO; Serial.println("OK"); }
+}
+
+void readUART() {
+  while (Serial.available()) {
+    char c = Serial.read();
+    uartLastByte = millis();
+    if (c == '\\r' || c == '\\n') {
+      if (uartBuffer.length() > 0) { processCommand(uartBuffer); uartBuffer = ""; }
+    } else {
+      uartBuffer += c;
+      if (uartBuffer.length() > 32) uartBuffer = "";
+    }
+  }
+  if (uartBuffer.length() > 0 && millis() - uartLastByte > UART_TIMEOUT) {
+    processCommand(uartBuffer); uartBuffer = "";
+  }
+}
+
+// ── ДИСПЛЕЙ TM1637 ───────────────────────────────────────────
+void updateDisplay() {
+  static bool   blinkState = false;
+  static unsigned long lastBlink = 0;
+
+  if (currentMode == MODE_CALIB) {
+    if (millis() - lastBlink > 500) { blinkState = !blinkState; lastBlink = millis(); }
+    if (blinkState) { display.clear(); }
+    else {
+      uint8_t segs[] = {
+        SEG_A|SEG_F|SEG_E|SEG_D,              // C
+        SEG_A|SEG_B|SEG_C|SEG_E|SEG_F|SEG_G, // A
+        SEG_F|SEG_E|SEG_D,                    // L
+        0x00
+      };
+      display.setSegments(segs);
+    }
+    return;
+  }
+  // Формат: AZaz — AZ 3 цифры + EL десятки 1 цифра
+  display.showNumberDecEx(azCurrent * 10 + (elCurrent / 10), 0b01000000, true);
+}
+
+// ── КАЛИБРОВКА ───────────────────────────────────────────────
+void handleCalibration() {
+  if (!btnMode.pressed || currentMode != MODE_CALIB) return;
+  int rawAz = (int)azFiltered, rawEl = (int)elFiltered;
+  switch (calibStep) {
+    case 1: calAzMin=rawAz; eepWriteInt(EEP_AZ_MIN,calAzMin); calibStep=2; break;
+    case 2: calAzMax=rawAz; eepWriteInt(EEP_AZ_MAX,calAzMax); calibStep=3; break;
+    case 3: calElMin=rawEl; eepWriteInt(EEP_EL_MIN,calElMin); calibStep=4; break;
+    case 4: calElMax=rawEl; eepWriteInt(EEP_EL_MAX,calElMax);
+            calibStep=0; currentMode=MODE_AUTO; Serial.println("Calibration saved."); break;
+  }
+}
+
+// ── КНОПКА HYST ──────────────────────────────────────────────
+void handleHystButton() {
+  if (!btnHyst.pressed) return;
+  hystIndex = (hystIndex + 1) % hystTableSize;
+  hysteresis = hystTable[hystIndex];
+  eepWriteFloat(EEP_HYST, hysteresis);
+  Serial.print("Hysteresis: "); Serial.println(hysteresis, 1);
+}
+
+// ── КНОПКА MODE ──────────────────────────────────────────────
+void handleModeButton() {
+  if (btnMode.held && currentMode != MODE_CALIB) {
+    currentMode = MODE_CALIB; calibStep = 1; stopAll();
+    Serial.println("Calibration: point AZ=0, press MODE.");
+    btnMode.held = false;
+    return;
+  }
+  if (!btnMode.pressed) return;
+  if (currentMode == MODE_AUTO)   { currentMode = MODE_MANUAL; stopAll(); Serial.println("Manual mode."); }
+  else if (currentMode == MODE_MANUAL) { currentMode = MODE_AUTO; Serial.println("Auto mode."); }
+}
+
+// ── LED ──────────────────────────────────────────────────────
+void updateLED() {
+  static unsigned long uartFlagTime = 0;
+  if (uartConnected) uartFlagTime = millis();
+  if (millis() - uartFlagTime < 3000) {
+    if (millis() - ledLastToggle > 50) { ledState=!ledState; digitalWrite(PIN_LED,ledState); ledLastToggle=millis(); }
+  } else {
+    uartConnected = false;
+    if (millis() - ledLastToggle > 2000) {
+      digitalWrite(PIN_LED, HIGH); delay(2); digitalWrite(PIN_LED, LOW); ledLastToggle = millis();
+    }
+  }
+}
+
+// ── SETUP ────────────────────────────────────────────────────
+void setup() {
+  Serial.begin(9600);
+
+  // Реле — HIGH = выключено
+  for (int p : {PIN_REL_AZ_CW, PIN_REL_AZ_CCW, PIN_REL_EL_UP, PIN_REL_EL_DOWN}) {
+    pinMode(p, OUTPUT); digitalWrite(p, HIGH);
+  }
+  pinMode(PIN_LED, OUTPUT); digitalWrite(PIN_LED, LOW);
+
+  // Кнопки
+  for (int p : {PIN_BTN_MODE, PIN_BTN_HYST, PIN_BTN_AZ_CW, PIN_BTN_AZ_CCW,
+                PIN_BTN_EL_UP, PIN_BTN_EL_DOWN}) {
+    pinMode(p, INPUT_PULLUP);
+  }
+
+  // Дисплей
+  display.setBrightness(5);
+  display.clear();
+
+  // Загрузка калибровок из EEPROM
+  calAzMin = eepReadInt(EEP_AZ_MIN);  calAzMax = eepReadInt(EEP_AZ_MAX);
+  calElMin = eepReadInt(EEP_EL_MIN);  calElMax = eepReadInt(EEP_EL_MAX);
+  azTarget = eepReadInt(EEP_SET_AZ);  elTarget = eepReadInt(EEP_SET_EL);
+  hysteresis     = eepReadFloat(EEP_HYST);
+  dispBrightness = eepReadInt(EEP_BRIGHT);
+
+  // Защита от некорректного EEPROM (первый запуск)
+  if (calAzMax <= calAzMin || calAzMax > 1023) { calAzMin = 0; calAzMax = 1023; }
+  if (calElMax <= calElMin || calElMax > 1023) { calElMin = 0; calElMax = 1023; }
+  if (azTarget < 0  || azTarget > 359) azTarget = 0;
+  if (elTarget < 0  || elTarget > 45)  elTarget = 0;
+  if (hysteresis < 0.5 || hysteresis > 5.0) hysteresis = 1.5;
+  if (dispBrightness < 0 || dispBrightness > 7) dispBrightness = 5;
+
+  // Найти индекс гистерезиса
+  hystIndex = 0;
+  for (int i = 0; i < hystTableSize; i++)
+    if (hystTable[i] == hysteresis) { hystIndex = i; break; }
+
+  display.setBrightness(dispBrightness);
+  Serial.println("Rotator GS-232A ready. UB6A / UD6ANF");
+}
+
+// ── LOOP ─────────────────────────────────────────────────────
+void loop() {
+  unsigned long now = millis();
+
+  if (now - lastSensorUpdate > 50) { readSensors(); lastSensorUpdate = now; }
+
+  readUART();
+
+  updateButton(btnMode);
+  updateButton(btnHyst);
+
+  handleModeButton();
+  handleHystButton();
+  handleCalibration();
+
+  updateRotation();
+
+  if (now - lastDisplayUpdate > 200) { updateDisplay(); lastDisplayUpdate = now; }
+
+  updateLED();
+}`;
+
+const README = `# Ротатор GS-232A — Arduino Antena Rotator Controller
+## UB6A / UD6ANF · NANO 3.0.1 / UNO 3.0.2
+
+Двухосный контроллер антенного ротатора с протоколом Yaesu GS-232A.
+
+## Требуемые библиотеки
+- TM1637Display (Avishkar Valani) — установить через Library Manager
+- EEPROM.h — встроенная
+
+## Исправления v1.0
+- PIN_BTN_HYST перенесён с D2 на A4 (D18)
+  Устранён конфликт с TM1637 CLK (D2)
+
+## Первый запуск
+1. Установить библиотеки
+2. Загрузить скетч (9600 бод)
+3. ОТКЛЮЧИТЬ приводы
+4. Выполнить калибровку (удержать SET 7 сек)
+5. Подключить приводы
+
+## Протокол GS-232A (9600 8N1)
+C2        → +0XXX+0YYY   запрос позиции
+M XXX     → OK            задать AZ
+W XXXYYY  → OK            задать AZ + EL
+S         → OK            стоп
+A/B       → OK            AZ CCW/CW непрерывно
+D/U       → OK            EL вниз/вверх
+X1/X2/X3  → OK            стоп по осям`;
+
+const EEPROM_MAP = `EEPROM карта (Arduino Uno/Nano — 1024 байт)
+Используется: 18 байт из 1024
+
+Адрес  Тип     Описание
+──────────────────────────────────────────────
+0      int16   calAzMin  — AZ датчик: ADC при 0°
+2      int16   calAzMax  — AZ датчик: ADC при 359°
+4      int16   calElMin  — EL датчик: ADC при 0°
+6      int16   calElMax  — EL датчик: ADC при 45°
+8      int16   azTarget  — последний заданный азимут
+10     int16   elTarget  — последняя заданная элевация
+12     float   hysteresis — гистерезис (4 байта)
+16     int16   brightness — яркость дисплея (0–7)
+──────────────────────────────────────────────
+18     ...     свободно
+
+Сброс EEPROM: при некорректных значениях контроллер
+автоматически подставляет значения по умолчанию.`;
+
+const tabs = { code: CODE, readme: README, eeprom: EEPROM_MAP };
+let currentTab = 'code';
+
+// ── Подсветка синтаксиса ──────────────────────────
+function highlight(code) {
+  const esc = code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return esc
+    // комментарии строчные
+    .replace(/(\/\/[^\n]*)/g, '<span class="cm">$1</span>')
+    // комментарии блочные
+    .replace(/(\/\*[\s\S]*?\*\/)/g, '<span class="cm">$1</span>')
+    // препроцессор
+    .replace(/(<span class="cm">.*?<\/span>)|(\#(?:include|define|pragma|ifdef|ifndef|endif)[^\n]*)/g,
+      (m, cm, pp) => cm || `<span class="pp">${pp}</span>`)
+    // строки
+    .replace(/(<span[^>]*>.*?<\/span>)|("(?:[^"\\]|\\.)*")/g,
+      (m, sp, s) => sp || `<span class="st">${s}</span>`)
+    // ключевые слова
+    .replace(/(<span[^>]*>.*?<\/span>)|\b(void|bool|int|float|char|byte|uint8_t|int16_t|uint32_t|unsigned|long|const|static|struct|enum|return|if|else|while|for|switch|case|break|true|false|nullptr|new|delete)\b/g,
+      (m, sp, kw) => sp || `<span class="kw">${kw}</span>`)
+    // числа
+    .replace(/(<span[^>]*>.*?<\/span>)|\b(\d+(?:\.\d+)?(?:UL|L|f)?)\b/g,
+      (m, sp, nm) => sp || `<span class="nm">${nm}</span>`);
+}
+
+function renderCode(tabName) {
+  const raw = tabs[tabName];
+  const lines = raw.split('\n');
+  const nums = lines.map((_, i) => (i + 1)).join('\n');
+  const body = tabName === 'code' ? highlight(raw) : raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  document.getElementById('line-nums').textContent = nums;
+  document.getElementById('code-body').innerHTML = body;
+  document.getElementById('line-count').textContent = lines.length + ' строк';
+}
+
+function switchTab(name) {
+  currentTab = name;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + name)?.classList.add('active');
+  renderCode(name);
+}
+
+// ── Скачать .ino ──────────────────────────────────
+function downloadIno() {
+  const blob = new Blob([CODE], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rotator_gs232a.ino';
+  a.click();
+  showToast('Файл rotator_gs232a.ino скачан');
+}
+
+// ── Открыть в Arduino IDE ─────────────────────────
+function openArduinoIDE() {
+  // Сначала скачиваем файл, потом предлагаем открыть
+  downloadIno();
+  setTimeout(() => {
+    const uri = 'arduinoide://load?filename=rotator_gs232a.ino';
+    const link = document.createElement('a');
+    link.href = uri;
+    link.click();
+    showToast('Попытка открыть Arduino IDE…', 3000);
+  }, 500);
+}
+
+// ── Копировать ────────────────────────────────────
+function copyCode() {
+  navigator.clipboard.writeText(tabs[currentTab]).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✓ Скопировано';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '⎘ Копировать'; btn.classList.remove('copied'); }, 2000);
+    showToast('Код скопирован в буфер обмена');
+  });
+}
+
+// ── Toast ─────────────────────────────────────────
+function showToast(msg, dur = 2500) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ── Инициализация ─────────────────────────────────
+renderCode('code');
+</script>
+</body>
+</html>

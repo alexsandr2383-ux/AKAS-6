@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Установка PlatformIO
+        run: |
+          python -m pip install --upgrade pip
+          pip install platformio python-docx
+
+      - name: Тесты согласованности
+        run: python tests/run_tests.py
+
+      - name: Сборка прошивки AVR
+        run: pio run -d firmware/avr -e nano
+
+      - name: Сборка прошивки ESP32
+        run: pio run -d firmware/esp32 -e esp32dev
+
+      - name: Размеры собранных образов
+        run: |
+          ls -l firmware/avr/.pio/build/nano/firmware.hex
+          ls -l firmware/esp32/.pio/build/esp32dev/firmware.bin
+
+      - name: Артефакты сборки
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: |
+            firmware/avr/.pio/build/nano/firmware.hex
+            firmware/esp32/.pio/build/esp32dev/firmware.bin
+            firmware/esp32/.pio/build/esp32dev/bootloader.bin
+            firmware/esp32/.pio/build/esp32dev/partitions.bin

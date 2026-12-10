@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Antenna Rotator Control</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+:root{--bg:#1a1a2e;--panel:#16213e;--accent:#0f3460;--hi:#e94560;--text:#eee;--ok:#4ecca3;--warn:#f0a500}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+.header{background:var(--panel);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--accent)}
+.header h1{font-size:1.2em;font-weight:600}
+.status{display:flex;align-items:center;gap:8px;font-size:.85em}
+.status .dot{width:10px;height:10px;border-radius:50%;background:var(--hi)}
+.status .dot.ok{background:var(--ok)}
+
+.main{display:grid;grid-template-columns:1fr 380px;grid-template-rows:1fr auto;height:calc(100vh - 50px)}
+.map-wrap{position:relative;min-height:400px}
+#map{width:100%;height:100%}
+
+.sidebar{background:var(--panel);overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--accent);border-radius:8px;padding:12px}
+.card h3{font-size:.9em;margin-bottom:8px;color:var(--warn);text-transform:uppercase;letter-spacing:1px}
+
+/* Compass */
+.compass-wrap{display:flex;justify-content:center;padding:10px}
+.compass{position:relative;width:200px;height:200px}
+.compass svg{width:100%;height:100%}
+.compass .lbl{font-size:.75em;fill:var(--text);text-anchor:middle;dominant-baseline:central}
+.compass .needle-az{stroke:var(--hi);stroke-width:3;fill:none}
+.compass .needle-el{stroke:var(--ok);stroke-width:2;fill:none;stroke-dasharray:4,3}
+.compass .target-az{stroke:var(--warn);stroke-width:2;fill:none;opacity:.6}
+
+.pos-display{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
+.pos-display .val{font-size:2em;font-weight:700;font-family:'Courier New',monospace}
+.pos-display .lbl{font-size:.7em;color:#aaa}
+.pos-display .az-val{color:var(--hi)}
+.pos-display .el-val{color:var(--ok)}
+
+/* Controls */
+.ctrl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ctrl-grid button{padding:10px 4px;border:none;border-radius:6px;font-size:.85em;cursor:pointer;background:#1a1a3e;color:var(--text);transition:.15s}
+.ctrl-grid button:hover{background:var(--hi)}
+.ctrl-grid button:active{transform:scale(.95)}
+.ctrl-grid .stop-btn{background:var(--hi);font-weight:700;grid-column:2}
+
+.goto-row{display:flex;gap:6px;align-items:center}
+.goto-row input{flex:1;padding:6px;border:1px solid #444;border-radius:4px;background:#111;color:var(--text);text-align:center;font-size:.9em}
+.goto-row button{padding:6px 14px;border:none;border-radius:4px;background:var(--ok);color:#111;cursor:pointer;font-weight:600}
+
+/* Map selector */
+.map-select{display:flex;gap:4px;position:absolute;top:10px;right:10px;z-index:1000}
+.map-select button{padding:5px 10px;border:1px solid #666;border-radius:4px;background:rgba(0,0,0,.7);color:#fff;cursor:pointer;font-size:.75em}
+.map-select button.active{background:var(--hi);border-color:var(--hi)}
+
+/* Satellite list */
+.sat-list{max-height:200px;overflow-y:auto;font-size:.8em}
+.sat-list .sat-item{display:flex;justify-content:space-between;padding:4px 6px;border-bottom:1px solid #1a1a2e;cursor:pointer;transition:.1s}
+.sat-list .sat-item:hover{background:rgba(255,255,255,.05)}
+.sat-list .sat-item.tracking{background:rgba(78,204,163,.15);border-left:3px solid var(--ok)}
+.sat-list .sat-item .name{flex:1}
+.sat-list .sat-item .info{color:#aaa;font-size:.85em}
+
+/* Celestial */
+.cel-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:.8em}
+.cel-item{padding:6px;background:rgba(0,0,0,.2);border-radius:4px;cursor:pointer;transition:.1s}
+.cel-item:hover{background:rgba(255,255,255,.05)}
+.cel-item.tracking{border:1px solid var(--ok)}
+.cel-item .name{font-weight:600}
+.cel-item .pos{color:#aaa;font-size:.85em}
+
+/* Search & filter */
+.search-row{display:flex;gap:4px;margin-bottom:6px}
+.search-row input{flex:1;padding:5px 8px;border:1px solid #444;border-radius:4px;background:#111;color:var(--text);font-size:.8em}
+.search-row select{padding:5px;border:1px solid #444;border-radius:4px;background:#111;color:var(--text);font-size:.8em}
+
+/* Location */
+.loc-row{display:flex;gap:4px;align-items:center;font-size:.8em}
+.loc-row input{width:80px;padding:4px;border:1px solid #444;border-radius:4px;background:#111;color:var(--text);text-align:center}
+.loc-row label{color:#aaa}
+.loc-row button{padding:4px 8px;border:none;border-radius:4px;background:var(--accent);color:var(--text);cursor:pointer;font-size:.8em}
+
+.footer{grid-column:1/-1;background:var(--panel);padding:6px 16px;font-size:.75em;color:#666;border-top:1px solid var(--accent);display:flex;justify-content:space-between}
+
+@media(max-width:800px){
+  .main{grid-template-columns:1fr;grid-template-rows:50vh 1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Antenna Rotator Controller</h1>
+  <div class="status">
+    <span class="dot" id="connDot"></span>
+    <span id="connText">Disconnected</span>
+  </div>
+</div>
+
+<div class="main">
+  <!-- MAP -->
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div class="map-select">
+      <button class="active" data-map="osm">OSM</button>
+      <button data-map="google">Google</button>
+      <button data-map="yandex">Yandex</button>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <!-- Position -->
+    <div class="card">
+      <h3>Position</h3>
+      <div class="compass-wrap">
+        <div class="compass">
+          <svg viewBox="0 0 200 200" id="compassSvg">
+            <circle cx="100" cy="100" r="90" fill="none" stroke="#333" stroke-width="1"/>
+            <circle cx="100" cy="100" r="60" fill="none" stroke="#222" stroke-width="1"/>
+            <circle cx="100" cy="100" r="30" fill="none" stroke="#222" stroke-width="1"/>
+            <text x="100" y="14" class="lbl">N</text>
+            <text x="190" y="104" class="lbl">E</text>
+            <text x="100" y="196" class="lbl">S</text>
+            <text x="12" y="104" class="lbl">W</text>
+            <line id="needleAz" x1="100" y1="100" x2="100" y2="20" class="needle-az"/>
+            <line id="targetLine" x1="100" y1="100" x2="100" y2="25" class="target-az"/>
+            <circle cx="100" cy="100" r="4" fill="var(--hi)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="pos-display">
+        <div><div class="val az-val" id="azVal">---</div><div class="lbl">AZ</div></div>
+        <div><div class="val el-val" id="elVal">---</div><div class="lbl">EL</div></div>
+      </div>
+    </div>
+
+    <!-- Manual Control -->
+    <div class="card">
+      <h3>Control</h3>
+      <div class="ctrl-grid">
+        <button onclick="sendRotate('ccw')">&#x25C0; CCW</button>
+        <button onclick="sendRotate('up')">&#x25B2; UP</button>
+        <button onclick="sendRotate('cw')">CW &#x25B6;</button>
+        <button onclick="sendStop('az')">Stop AZ</button>
+        <button class="stop-btn" onclick="sendStop()">STOP</button>
+        <button onclick="sendStop('el')">Stop EL</button>
+        <button></button>
+        <button onclick="sendRotate('down')">&#x25BC; DN</button>
+        <button></button>
+      </div>
+      <div style="margin-top:8px">
+        <div class="goto-row">
+          <input type="number" id="gotoAz" placeholder="AZ" min="0" max="359" value="0">
+          <input type="number" id="gotoEl" placeholder="EL" min="0" max="90" value="0">
+          <button onclick="sendGoto()">GO</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Location -->
+    <div class="card">
+      <h3>My Location</h3>
+      <div class="loc-row">
+        <label>Lat</label><input type="number" id="myLat" step="0.001" value="55.751">
+        <label>Lon</label><input type="number" id="myLon" step="0.001" value="37.618">
+        <button onclick="setMyLocation()">Set</button>
+        <button onclick="geolocate()">GPS</button>
+      </div>
+    </div>
+
+    <!-- Satellites -->
+    <div class="card">
+      <h3>Satellites</h3>
+      <div class="search-row">
+        <input type="text" id="satSearch" placeholder="Search..." oninput="filterSats()">
+        <select id="satGroup" onchange="loadTLE()">
+          <option value="amateur">Amateur</option>
+          <option value="stations">Space Stations</option>
+          <option value="visual">Brightest</option>
+          <option value="weather">Weather</option>
+          <option value="starlink">Starlink</option>
+          <option value="gps-ops">GPS</option>
+          <option value="geo">Geostationary</option>
+        </select>
+      </div>
+      <div class="sat-list" id="satList"></div>
+    </div>
+
+    <!-- Celestial -->
+    <div class="card">
+      <h3>Celestial Bodies</h3>
+      <div class="cel-grid" id="celGrid"></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span id="footInfo">Rotator Controller v1.0</span>
+    <span id="footTime"></span>
+  </div>
+</div>
+
+<!-- Leaflet -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- satellite.js for SGP4 -->
+<script src="https://unpkg.com/satellite.js@5.0.0/dist/satellite.min.js"></script>
+
+<script>
+// ============================================================
+// GLOBALS
+// ============================================================
+let ws = null;
+let currentAz = 0, currentEl = 0;
+let myLat = 55.751, myLon = 37.618, myAlt = 0;
+let map, tileLayer, myMarker, azLine;
+let satellites = []; // parsed TLE array
+let satMarkers = {};
+let trackingSat = null; // satellite being tracked
+let trackingCel = null; // celestial body being tracked
+let trackTimer = null;
+
+// ============================================================
+// WEBSOCKET
+// ============================================================
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/ws`);
+
+  ws.onopen = () => updateConn(true);
+  ws.onclose = () => { updateConn(false); setTimeout(connectWS, 2000); };
+  ws.onerror = () => {};
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'position') {
+      currentAz = msg.az;
+      currentEl = msg.el;
+      updatePositionUI();
+    } else if (msg.type === 'serial') {
+      updateConn(msg.status === 'connected');
+    }
+  };
+}
+
+function updateConn(ok) {
+  document.getElementById('connDot').className = 'dot' + (ok ? ' ok' : '');
+  document.getElementById('connText').textContent = ok ? 'Connected' : 'Disconnected';
+}
+
+function wsSend(obj) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
+}
+
+function sendGoto() {
+  const az = parseInt(document.getElementById('gotoAz').value) || 0;
+  const el = parseInt(document.getElementById('gotoEl').value) || 0;
+  wsSend({ type: 'goto', az, el });
+}
+
+function sendStop(axis) {
+  wsSend({ type: 'stop', axis: axis || 'all' });
+}
+
+function sendRotate(dir) {
+  wsSend({ type: 'rotate', dir });
+}
+
+// ============================================================
+// POSITION UI
+// ============================================================
+function updatePositionUI() {
+  document.getElementById('azVal').textContent = String(currentAz).padStart(3, '0');
+  document.getElementById('elVal').textContent = String(currentEl).padStart(3, '0');
+  // Compass needle
+  const ang = currentAz - 90; // SVG: 0=right, so N=top => -90
+  const rad = ang * Math.PI / 180;
+  const len = 78;
+  document.getElementById('needleAz').setAttribute('x2', 100 + len * Math.cos(rad));
+  document.getElementById('needleAz').setAttribute('y2', 100 + len * Math.sin(rad));
+  // AZ line on map
+  updateAzLine();
+}
+
+// ============================================================
+// MAP
+// ============================================================
+const tileLayers = {
+  osm: { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attr: 'OSM' },
+  google: { url: 'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', attr: 'Google' },
+  yandex: { url: 'https://core-sat.maps.yandex.net/tiles?l=sat&x={x}&y={y}&z={z}&lang=ru_RU', attr: 'Yandex' }
+};
+
+function initMap() {
+  map = L.map('map', { zoomControl: true }).setView([myLat, myLon], 6);
+  switchMap('osm');
+
+  myMarker = L.circleMarker([myLat, myLon], {
+    radius: 8, color: '#e94560', fillColor: '#e94560', fillOpacity: 1
+  }).addTo(map).bindPopup('My Location');
+
+  azLine = L.polyline([[myLat, myLon], [myLat, myLon]], {
+    color: '#e94560', weight: 2, dashArray: '8,4'
+  }).addTo(map);
+
+  // Click on map -> set target
+  map.on('click', (e) => {
+    const bearing = calcBearing(myLat, myLon, e.latlng.lat, e.latlng.lng);
+    const el = 0; // ground target = 0 elevation
+    document.getElementById('gotoAz').value = Math.round(bearing);
+    document.getElementById('gotoEl').value = el;
+    wsSend({ type: 'goto', az: Math.round(bearing), el });
+    // Show target marker
+    if (window._clickMarker) map.removeLayer(window._clickMarker);
+    window._clickMarker = L.marker(e.latlng, {
+      icon: L.divIcon({ className: '', html: '<div style="width:12px;height:12px;background:var(--warn);border-radius:50%;border:2px solid #fff"></div>' })
+    }).addTo(map).bindPopup(`AZ: ${Math.round(bearing)}°`).openPopup();
+  });
+
+  // Map switcher buttons
+  document.querySelectorAll('.map-select button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.map-select button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      switchMap(btn.dataset.map);
+    });
+  });
+}
+
+function switchMap(name) {
+  if (tileLayer) map.removeLayer(tileLayer);
+  const t = tileLayers[name];
+  tileLayer = L.tileLayer(t.url, {
+    attribution: t.attr, maxZoom: 19, subdomains: name === 'osm' ? 'abc' : []
+  }).addTo(map);
+}
+
+function updateAzLine() {
+  const d = 5; // degrees distance for line visualization
+  const endLat = myLat + d * Math.cos(currentAz * Math.PI / 180);
+  const endLon = myLon + d * Math.sin(currentAz * Math.PI / 180) / Math.cos(myLat * Math.PI / 180);
+  azLine.setLatLngs([[myLat, myLon], [endLat, endLon]]);
+}
+
+function calcBearing(lat1, lon1, lat2, lon2) {
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const la1 = lat1 * Math.PI / 180, la2 = lat2 * Math.PI / 180;
+  const y = Math.sin(dLon) * Math.cos(la2);
+  const x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dLon);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+
+function calcElevation(lat1, lon1, alt1, lat2, lon2, alt2) {
+  const R = 6371000;
+  const d = haversine(lat1, lon1, lat2, lon2);
+  if (d < 1) return 90;
+  const el = Math.atan2(alt2 - alt1 - (d * d) / (2 * R), d);
+  return el * 180 / Math.PI;
+}
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// ============================================================
+// LOCATION
+// ============================================================
+function setMyLocation() {
+  myLat = parseFloat(document.getElementById('myLat').value) || 55.751;
+  myLon = parseFloat(document.getElementById('myLon').value) || 37.618;
+  localStorage.setItem('rotLat', myLat);
+  localStorage.setItem('rotLon', myLon);
+  myMarker.setLatLng([myLat, myLon]);
+  map.setView([myLat, myLon], map.getZoom());
+  updateAzLine();
+}
+
+function geolocate() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(pos => {
+    document.getElementById('myLat').value = pos.coords.latitude.toFixed(4);
+    document.getElementById('myLon').value = pos.coords.longitude.toFixed(4);
+    setMyLocation();
+  });
+}
+
+function loadSavedLocation() {
+  const lat = localStorage.getItem('rotLat');
+  const lon = localStorage.getItem('rotLon');
+  if (lat) { myLat = parseFloat(lat); document.getElementById('myLat').value = myLat; }
+  if (lon) { myLon = parseFloat(lon); document.getElementById('myLon').value = myLon; }
+}
+
+// ============================================================
+// SATELLITES (TLE + SGP4)
+// ============================================================
+async function loadTLE() {
+  const group = document.getElementById('satGroup').value;
+  const url = `https://celestrak.org/NORAD/elements/gp.php?GROUP=${group}&FORMAT=tle`;
+  try {
+    const resp = await fetch(url);
+    const text = await resp.text();
+    parseTLE(text);
+    renderSatList();
+    updateSatPositions();
+  } catch (e) {
+    console.error('TLE load error:', e);
+  }
+}
+
+function parseTLE(text) {
+  const lines = text.trim().split('\n').map(l => l.trim());
+  satellites = [];
+  for (let i = 0; i + 2 < lines.length; i += 3) {
+    if (!lines[i+1].startsWith('1') || !lines[i+2].startsWith('2')) continue;
+    try {
+      const satrec = satellite.twoline2satrec(lines[i+1], lines[i+2]);
+      satellites.push({ name: lines[i], satrec, lat: 0, lon: 0, alt: 0, az: 0, el: 0 });
+    } catch {}
+  }
+}
+
+function getSatPosition(sat, date) {
+  const posVel = satellite.propagate(sat.satrec, date);
+  if (!posVel.position) return null;
+  const gmst = satellite.gstime(date);
+  const geo = satellite.eciToGeodetic(posVel.position, gmst);
+  const latDeg = satellite.degreesLat(geo.latitude);
+  const lonDeg = satellite.degreesLong(geo.longitude);
+  const altKm = geo.height;
+
+  // Look angles from observer
+  const obsGeo = { longitude: myLon * Math.PI / 180, latitude: myLat * Math.PI / 180, height: myAlt / 1000 };
+  const look = satellite.ecfToLookAngles(obsGeo,
+    satellite.eciToEcf(posVel.position, gmst));
+
+  return {
+    lat: latDeg, lon: lonDeg, alt: altKm * 1000,
+    az: look.azimuth * 180 / Math.PI,
+    el: look.elevation * 180 / Math.PI
+  };
+}
+
+function updateSatPositions() {
+  const now = new Date();
+  // Clear old markers
+  Object.values(satMarkers).forEach(m => map.removeLayer(m));
+  satMarkers = {};
+
+  satellites.forEach((sat, i) => {
+    const pos = getSatPosition(sat, now);
+    if (!pos) return;
+    sat.lat = pos.lat; sat.lon = pos.lon; sat.alt = pos.alt;
+    sat.az = pos.az; sat.el = pos.el;
+
+    // Only show marker if above horizon or is being tracked
+    if (pos.el > -2 || trackingSat === i) {
+      const isTracked = trackingSat === i;
+      const color = isTracked ? '#4ecca3' : (pos.el > 0 ? '#f0a500' : '#666');
+      const marker = L.circleMarker([pos.lat, pos.lon], {
+        radius: isTracked ? 7 : 4, color, fillColor: color, fillOpacity: 0.8
+      }).addTo(map).bindPopup(`<b>${sat.name}</b><br>AZ: ${pos.az.toFixed(1)}° EL: ${pos.el.toFixed(1)}°<br>Alt: ${(pos.alt/1000).toFixed(0)} km`);
+      satMarkers[i] = marker;
+    }
+  });
+
+  // Update sat list info
+  renderSatList();
+
+  // If tracking a satellite, send goto
+  if (trackingSat !== null && satellites[trackingSat]) {
+    const sat = satellites[trackingSat];
+    if (sat.el > 0) {
+      wsSend({ type: 'goto', az: Math.round(sat.az), el: Math.round(sat.el) });
+    }
+  }
+}
+
+function renderSatList() {
+  const filter = document.getElementById('satSearch').value.toLowerCase();
+  const list = document.getElementById('satList');
+  let html = '';
+  satellites.forEach((sat, i) => {
+    if (filter && !sat.name.toLowerCase().includes(filter)) return;
+    const cls = trackingSat === i ? 'sat-item tracking' : 'sat-item';
+    const elStr = sat.el > 0 ? `<span style="color:var(--ok)">${sat.el.toFixed(1)}°</span>` : `${sat.el.toFixed(1)}°`;
+    html += `<div class="${cls}" onclick="trackSat(${i})">
+      <span class="name">${sat.name}</span>
+      <span class="info">AZ:${sat.az.toFixed(0)}° EL:${elStr}</span>
+    </div>`;
+  });
+  list.innerHTML = html || '<div style="color:#666;padding:8px">Loading...</div>';
+}
+
+function filterSats() { renderSatList(); }
+
+function trackSat(idx) {
+  if (trackingSat === idx) { trackingSat = null; } // toggle off
+  else { trackingSat = idx; trackingCel = null; }
+  renderSatList();
+  updateCelGrid();
+}
+
+// ============================================================
+// CELESTIAL BODIES (Sun, Moon, Planets, Stars)
+// ============================================================
+const CELESTIAL = [
+  { name: 'Sun', symbol: '☀️' },
+  { name: 'Moon', symbol: '🌙' },
+  { name: 'Mercury', symbol: '☿' },
+  { name: 'Venus', symbol: '♀' },
+  { name: 'Mars', symbol: '♂' },
+  { name: 'Jupiter', symbol: '♃' },
+  { name: 'Saturn', symbol: '♄' },
+  { name: 'Polaris', symbol: '⭐', ra: 37.9542, dec: 89.2641 },
+  { name: 'Sirius', symbol: '⭐', ra: 101.287, dec: -16.7161 },
+  { name: 'Betelgeuse', symbol: '⭐', ra: 88.793, dec: 7.407 },
+  { name: 'Vega', symbol: '⭐', ra: 279.235, dec: 38.784 },
+  { name: 'Arcturus', symbol: '⭐', ra: 213.915, dec: 19.182 },
+];
+
+let celPositions = {};
+
+function computeSunPosition(date) {
+  // Simplified solar position algorithm
+  const JD = date.getTime() / 86400000 + 2440587.5;
+  const n = JD - 2451545.0;
+  const L = (280.460 + 0.9856474 * n) % 360;
+  const g = ((357.528 + 0.9856003 * n) % 360) * Math.PI / 180;
+  const lambda = (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2*g)) * Math.PI / 180;
+  const epsilon = 23.439 * Math.PI / 180;
+  const ra = Math.atan2(Math.cos(epsilon) * Math.sin(lambda), Math.cos(lambda));
+  const dec = Math.asin(Math.sin(epsilon) * Math.sin(lambda));
+  return raDecToAzEl(ra, dec, date);
+}
+
+function computeMoonPosition(date) {
+  // Simplified lunar position
+  const JD = date.getTime() / 86400000 + 2440587.5;
+  const T = (JD - 2451545.0) / 36525;
+  const L0 = (218.316 + 481267.8813 * T) % 360;
+  const M = ((134.963 + 477198.8676 * T) % 360) * Math.PI / 180;
+  const F = ((93.272 + 483202.0175 * T) % 360) * Math.PI / 180;
+  const lon = (L0 + 6.289 * Math.sin(M)) * Math.PI / 180;
+  const lat = 5.128 * Math.sin(F) * Math.PI / 180;
+  const epsilon = 23.439 * Math.PI / 180;
+  const ra = Math.atan2(Math.sin(lon)*Math.cos(epsilon) - Math.tan(lat)*Math.sin(epsilon), Math.cos(lon));
+  const dec = Math.asin(Math.sin(lat)*Math.cos(epsilon) + Math.cos(lat)*Math.sin(epsilon)*Math.sin(lon));
+  return raDecToAzEl(ra, dec, date);
+}
+
+function computePlanetPosition(name, date) {
+  // Simplified planetary positions using mean orbital elements
+  const JD = date.getTime() / 86400000 + 2440587.5;
+  const T = (JD - 2451545.0) / 36525;
+
+  // Mean orbital elements J2000 (simplified)
+  const planets = {
+    'Mercury': { L: 252.251 + 149472.6746 * T, a: 0.387, e: 0.2056, i: 7.005, node: 48.331, peri: 77.456 },
+    'Venus':   { L: 181.980 + 58517.8157 * T, a: 0.723, e: 0.0068, i: 3.394, node: 76.680, peri: 131.564 },
+    'Mars':    { L: 355.433 + 19140.2993 * T, a: 1.524, e: 0.0934, i: 1.850, node: 49.558, peri: 336.060 },
+    'Jupiter': { L: 34.351 + 3034.9057 * T, a: 5.203, e: 0.0484, i: 1.303, node: 100.464, peri: 14.331 },
+    'Saturn':  { L: 50.077 + 1222.1138 * T, a: 9.537, e: 0.0542, i: 2.489, node: 113.666, peri: 93.057 },
+  };
+
+  const p = planets[name];
+  if (!p) return { az: 0, el: -90 };
+
+  // Earth's position
+  const Le = (100.464 + 36000.7698 * T) % 360;
+  const Me = ((357.529 + 35999.0503 * T) % 360) * Math.PI / 180;
+  const Ce = 1.915 * Math.sin(Me) + 0.020 * Math.sin(2*Me);
+  const earthLon = (Le + Ce) * Math.PI / 180;
+  const earthR = 1.00014 - 0.01671 * Math.cos(Me) - 0.00014 * Math.cos(2*Me);
+
+  // Planet's position (simplified heliocentric)
+  const Mp = ((p.L - p.peri) % 360) * Math.PI / 180;
+  const Cp = (2 * p.e * Math.sin(Mp) + 1.25 * p.e * p.e * Math.sin(2*Mp)) * 180 / Math.PI;
+  const planetLon = ((p.L + Cp) % 360) * Math.PI / 180;
+  const planetR = p.a * (1 - p.e * p.e) / (1 + p.e * Math.cos(Mp + Cp * Math.PI / 180));
+
+  // Geocentric ecliptic
+  const x = planetR * Math.cos(planetLon) - earthR * Math.cos(earthLon);
+  const y = planetR * Math.sin(planetLon) - earthR * Math.sin(earthLon);
+  const z = planetR * Math.sin(p.i * Math.PI / 180) * Math.sin(planetLon - p.node * Math.PI / 180);
+
+  const epsilon = 23.439 * Math.PI / 180;
+  const ecLon = Math.atan2(y, x);
+  const ecLat = Math.atan2(z, Math.sqrt(x*x + y*y));
+
+  const ra = Math.atan2(Math.sin(ecLon)*Math.cos(epsilon) - Math.tan(ecLat)*Math.sin(epsilon), Math.cos(ecLon));
+  const dec = Math.asin(Math.sin(ecLat)*Math.cos(epsilon) + Math.cos(ecLat)*Math.sin(epsilon)*Math.sin(ecLon));
+
+  return raDecToAzEl(ra, dec, date);
+}
+
+function raDecToAzEl(ra, dec, date) {
+  // Convert RA/Dec to Az/El for observer
+  const JD = date.getTime() / 86400000 + 2440587.5;
+  const T = (JD - 2451545.0) / 36525;
+  const GMST = (280.46061837 + 360.98564736629 * (JD - 2451545.0) + 0.000387933*T*T) % 360;
+  const LST = (GMST + myLon) * Math.PI / 180;
+  const HA = LST - ra;
+  const lat = myLat * Math.PI / 180;
+
+  const alt = Math.asin(Math.sin(dec)*Math.sin(lat) + Math.cos(dec)*Math.cos(lat)*Math.cos(HA));
+  const az = Math.atan2(-Math.cos(dec)*Math.sin(HA),
+                         Math.sin(dec)*Math.cos(lat) - Math.cos(dec)*Math.sin(lat)*Math.cos(HA));
+  return {
+    az: (az * 180 / Math.PI + 360) % 360,
+    el: alt * 180 / Math.PI
+  };
+}
+
+function fixedStarAzEl(raDeg, decDeg, date) {
+  const ra = raDeg * Math.PI / 180;
+  const dec = decDeg * Math.PI / 180;
+  return raDecToAzEl(ra, dec, date);
+}
+
+function updateCelestial() {
+  const now = new Date();
+  CELESTIAL.forEach(c => {
+    let pos;
+    if (c.name === 'Sun') pos = computeSunPosition(now);
+    else if (c.name === 'Moon') pos = computeMoonPosition(now);
+    else if (c.ra !== undefined) pos = fixedStarAzEl(c.ra, c.dec, now);
+    else pos = computePlanetPosition(c.name, now);
+    celPositions[c.name] = pos;
+  });
+  updateCelGrid();
+
+  // If tracking a celestial body, send goto
+  if (trackingCel !== null) {
+    const pos = celPositions[trackingCel];
+    if (pos && pos.el > 0) {
+      wsSend({ type: 'goto', az: Math.round(pos.az), el: Math.round(pos.el) });
+    }
+  }
+}
+
+function updateCelGrid() {
+  const grid = document.getElementById('celGrid');
+  let html = '';
+  CELESTIAL.forEach(c => {
+    const pos = celPositions[c.name];
+    if (!pos) return;
+    const cls = trackingCel === c.name ? 'cel-item tracking' : 'cel-item';
+    const visible = pos.el > 0;
+    const elColor = visible ? 'var(--ok)' : '#666';
+    html += `<div class="${cls}" onclick="trackCel('${c.name}')" style="${visible ? '' : 'opacity:.5'}">
+      <div class="name">${c.symbol} ${c.name}</div>
+      <div class="pos">AZ:${pos.az.toFixed(1)}° <span style="color:${elColor}">EL:${pos.el.toFixed(1)}°</span></div>
+    </div>`;
+  });
+  grid.innerHTML = html;
+}
+
+function trackCel(name) {
+  if (trackingCel === name) { trackingCel = null; }
+  else { trackingCel = name; trackingSat = null; }
+  updateCelGrid();
+  renderSatList();
+}
+
+// ============================================================
+// MAIN TIMERS
+// ============================================================
+function startTimers() {
+  // Update satellites every 2s
+  setInterval(() => { updateSatPositions(); }, 2000);
+  // Update celestial every 5s
+  setInterval(() => { updateCelestial(); }, 5000);
+  // Footer clock
+  setInterval(() => {
+    document.getElementById('footTime').textContent = new Date().toLocaleString('ru-RU');
+  }, 1000);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('DOMContentLoaded', () => {
+  loadSavedLocation();
+  initMap();
+  connectWS();
+  loadTLE();
+  updateCelestial();
+  startTimers();
+});
+</script>
+</body>
+</html>
