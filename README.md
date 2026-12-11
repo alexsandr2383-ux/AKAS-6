@@ -233,6 +233,21 @@ python tests/run_tests.py
 5. Полевые испытания: сутки трекинга, температура, влага, помехи приёму.
 6. Тесты протокола и парсера с записью реальных сессий.
 
+## Приложение
+
+<img src="docs/app/icon.png" width="96" align="right" alt="АКАС-6">
+
+APK: [`AKAS-6.apk`](https://github.com/alexsandr2383-ux/AKAS-6/releases/download/v1.3.1/AKAS-6.apk) (≈50 МБ, Android 7.0+).
+
+- метка в лончере — **АКАС-6**, иконка — компас с антенной Яги;
+- Wi-Fi-режим: `192.168.4.1:3000` (ESP32) или адрес Node-сервера;
+- BLE пока не работает: нет прав Bluetooth (issue #9);
+- подпись debug, имя пакета `com.rotatornerotemp`.
+
+| Главная | Настройки |
+|---|---|
+| ![](docs/app/screen-main.png) | ![](docs/app/screen-settings.png) |
+
 ## Связь
 
 - Почта для вопросов, замечаний и запросов коммерческой лицензии: **alexsandr23.83@mail.ru**
