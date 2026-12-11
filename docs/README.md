@@ -1,5 +1,7 @@
 # Документация
 
+Обратная связь: **alexsandr23.83@mail.ru**.
+
 Проект некоммерческий: PolyForm Noncommercial 1.0.0, авторы — Кошевой А. Н. (UB6A)
 и Скляров А. М. (UD6ANF); подробности — [../AUTHORSHIP.md](../AUTHORSHIP.md).
 

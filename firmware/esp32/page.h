@@ -450,7 +450,7 @@ body::before {
   <header class="header">
     <div>
       <div class="logo-text">⚡ AKAS-6 · Antenna Rotator Control</div>
-      <div class="header-sub">GS-232A · Двухосный ротатор · UB6A / UD6ANF</div>
+      <div class="header-sub">GS-232A · Двухосный ротатор · UB6A / UD6ANF · <a href="mailto:alexsandr23.83@mail.ru" style="color:inherit">alexsandr23.83@mail.ru</a></div>
     </div>
     <div class="status-bar">
       <div class="status-dot" id="serial-dot" title="Serial порт"></div>

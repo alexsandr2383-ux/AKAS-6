@@ -286,7 +286,8 @@ html = f"""<!DOCTYPE html>
 <div class="sub">Плата времён FlProg 6.3 · прошивка pr2_clean v1.3 (<code>BOARD_63 1</code>) ·
 датчики A4 (AZ) / A5 (EL), джойстик A0/A1, дисплей D2/D3, реле D9–D12<br>
 Авторы: А. Н. Кошевой (UB6A) — конструкция и испытания · А. М. Скляров (UD6ANF) — программное обеспечение<br>
-Лицензия PolyForm Noncommercial 1.0.0 · коммерческое использование запрещено</div>
+Лицензия PolyForm Noncommercial 1.0.0 · коммерческое использование запрещено<br>
+Обратная связь: alexsandr23.83@mail.ru</div>
 
 <svg viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg">
 {chr(10).join(svg)}

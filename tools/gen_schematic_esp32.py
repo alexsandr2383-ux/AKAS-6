@@ -246,7 +246,8 @@ html = f"""<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">
 <div class="sub">Прошивка rotator_esp32 (версия esp32-1.1), роль контроллера · реле GPIO25/26/27/14,
 датчики GPIO34/35 · Wi-Fi AP и BLE Nordic UART · USB 115200<br>
 Авторы: А. Н. Кошевой (UB6A) — конструкция и испытания · А. М. Скляров (UD6ANF) — программное обеспечение<br>
-Лицензия PolyForm Noncommercial 1.0.0 · коммерческое использование запрещено</div>
+Лицензия PolyForm Noncommercial 1.0.0 · коммерческое использование запрещено<br>
+Обратная связь: alexsandr23.83@mail.ru</div>
 <svg viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg">
 {chr(10).join(svg)}
 </svg>

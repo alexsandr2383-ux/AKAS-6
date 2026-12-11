@@ -7,6 +7,7 @@ import {
   FlatList,
   StyleSheet,
   Alert,
+  Linking,
 } from 'react-native';
 import { useRotatorStore } from '../store/useRotatorStore';
 import { translations } from '../i18n/translations';
@@ -108,6 +109,14 @@ const SettingsScreen: React.FC = () => {
           <Text style={styles.disconnectText}>{t.disconnect}</Text>
         </TouchableOpacity>
       )}
+
+      {/* Обратная связь */}
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>{store.lang === 'ru' ? 'Обратная связь' : 'Feedback'}</Text>
+        <TouchableOpacity onPress={() => Linking.openURL('mailto:alexsandr23.83@mail.ru')}>
+          <Text style={{ color: '#4da3ff', fontSize: 15 }}>alexsandr23.83@mail.ru</Text>
+        </TouchableOpacity>
+      </View>
 
       {/* Wi-Fi */}
       <View style={styles.card}>

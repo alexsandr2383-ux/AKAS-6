@@ -265,6 +265,32 @@ def test_license():
             fail("SPDX в " + rel, "нет заголовка")
 
 
+
+def test_contact():
+    """Почта для обратной связи присутствует в документах и на странице пульта."""
+    mail = "alexsandr23.83@mail.ru"
+    for rel in ("README.md", "AUTHORSHIP.md", "NOTICE", "docs/manuals/manual_AKAS-6_AVR_v1.3.docx"):
+        path = os.path.join(ROOT, rel)
+        if not os.path.exists(path):
+            fail("contact: " + rel, "нет файла")
+            continue
+        if rel.endswith(".docx"):
+            import zipfile
+            with zipfile.ZipFile(path) as z:
+                text = "".join(z.read(n).decode("utf-8", "replace") for n in z.namelist() if n.endswith(".xml"))
+        else:
+            text = read(path)
+        if mail in text:
+            ok("contact: " + rel)
+        else:
+            fail("contact: " + rel, "нет адреса")
+    page = read(os.path.join(ROOT, "software", "web", "rotator_ws.html"))
+    if mail in page:
+        ok("contact: страница пульта")
+    else:
+        fail("contact: страница пульта", "нет адреса")
+
+
 def test_docs():
     for rel, must in (
         ("docs/schematic/schematic_AKAS-6_AVR.html", "ATmega328P"),
@@ -290,7 +316,7 @@ def test_docs():
 def main():
     print("Проверка проекта\n" + "=" * 60)
     for t in (test_page_h, test_pages_js, test_python,
-              test_avr_firmware, test_esp32_firmware, test_name, test_license, test_release, test_docs):
+              test_avr_firmware, test_esp32_firmware, test_name, test_license, test_contact, test_release, test_docs):
         print("\n[" + t.__name__ + "]")
         t()
     print("\n" + "=" * 60)
